@@ -1,14 +1,13 @@
+use std.env.all;
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
---library work;
---use work.sin_table.sin_table;
 
-entity tb_sin_table is
-end tb_sin_table;
+entity sin_table_tb is
+end sin_table_tb;
 
-architecture behavior of tb_sin_table is
+architecture behavior of sin_table_tb is
     -- Constants for testing
     constant ADDR_WIDTH: natural := 5;
     constant DATA_WIDTH: natural := 8;
@@ -69,7 +68,7 @@ begin
 
         -- Finish simulation
         -- End simulation after sweeping through all addresses
-        wait;
+        stop;
     end process;
-
+    
 end behavior;
