@@ -1,7 +1,0 @@
-v 4
-file . "tb/wavetables/sin_table_tb.vhd" "3f2166c0a707c607fff18eec7da6657447e19ddc" "20250522200337.098":
-  entity sin_table_tb at 1( 0) + 0 on 11;
-  architecture behavior of sin_table_tb at 10( 130) + 0 on 12;
-file . "src/wavetables/sin_table.vhd" "3fd2d736eb84ac8a9b598187fa1e43b8790eafec" "20250522200337.200":
-  entity sin_table at 1( 0) + 0 on 13;
-  architecture rtl of sin_table at 22( 552) + 0 on 14;
