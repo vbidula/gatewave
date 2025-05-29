@@ -1,15 +1,15 @@
 [*]
 [*] GTKWave Analyzer v3.4.0 (w)1999-2022 BSI
-[*] Thu May 22 20:26:06 2025
+[*] Thu May 29 00:15:45 2025
 [*]
 [dumpfile] "/Users/vbidula/Code/Synth/sim/wavetables/sin_table.vcd"
-[dumpfile_mtime] "Thu May 22 20:21:53 2025"
-[dumpfile_size] 3034
+[dumpfile_mtime] "Thu May 29 00:15:39 2025"
+[dumpfile_size] 42092
 [savefile] "/Users/vbidula/Code/Synth/sim/wavetables/sin_table.gtkw"
 [timestart] 0
 [size] 1336 600
 [pos] -1 -1
-*-26.000000 91200000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+*-28.000000 101300000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 [markername] AA
 [markername] BB
 [markername] CC
@@ -36,19 +36,16 @@
 [markername] XX
 [markername] YY
 [markername] ZZ
+[treeopen] sin_table_tb.
 [sst_width] 255
-[signals_width] 122
+[signals_width] 160
 [sst_expanded] 1
 [sst_vpaned_height] 159
-@22
-sin_table_tb.addr[4:0]
 @28
 [color] 3
-sin_table_tb.clk
-@420
-sin_table_tb.data[7:0]
-@8024
-sin_table_tb.data[7:0]
+sin_table_tb.uut.i_clk
+@8420
+sin_table_tb.uut.o_data[7:0]
 @20000
 -
 -
