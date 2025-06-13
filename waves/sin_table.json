@@ -1,0 +1,48 @@
+{
+  "extensionVersion": "1.3.4",
+  "fileName": "/Users/vbidula/Code/Synth/waves/sin_table.ghw",
+  "markerTime": 10000000,
+  "altMarkerTime": 80000000,
+  "selectedSignal": {
+    "name": "sin_table.i_phase",
+    "numberFormat": "signed",
+    "msb": 12,
+    "lsb": 0
+  },
+  "zoomRatio": 0.000012377345975447336,
+  "scrollLeft": 294,
+  "displayedSignals": [
+    {
+      "netlistId": 0,
+      "name": "sin_table.i_clk",
+      "numberFormat": "binary",
+      "colorIndex": 0,
+      "renderType": "binary",
+      "valueLinkCommand": ""
+    },
+    {
+      "netlistId": 1,
+      "name": "sin_table.i_rst",
+      "numberFormat": "binary",
+      "colorIndex": 0,
+      "renderType": "binary",
+      "valueLinkCommand": ""
+    },
+    {
+      "netlistId": 2,
+      "name": "sin_table.i_phase",
+      "numberFormat": "hexadecimal",
+      "colorIndex": 0,
+      "renderType": "multiBit",
+      "valueLinkCommand": ""
+    },
+    {
+      "netlistId": 3,
+      "name": "sin_table.o_data",
+      "numberFormat": "signed",
+      "colorIndex": 0,
+      "renderType": "multiBit",
+      "valueLinkCommand": ""
+    }
+  ]
+}
