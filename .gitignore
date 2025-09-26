@@ -8,3 +8,5 @@ sim_build/
 .DS_store
 sim/
 /.vscode
+/notebooks
+/waves
