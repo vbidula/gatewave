@@ -5,12 +5,13 @@ use ieee.math_real.all;
 
 
 entity sin_table is
-    -- Produces signed integer sine stored in BRAM. Only 1/4 period is stored.
+    -- Produces signed integer sin stored in BRAM. Only 1/4 period is stored.
     -- The other values are derived from symmentry.
+    -- PHASE_ACC_WIDTH must be bigger than LUT_INDEX_WIDTH in order for interpolation to work.
     generic (
         -- Defaults designed for ramb36e1 to fit the wavetable in a single block.
         PHASE_ACC_WIDTH: positive := 18; -- Width of the input phase accumulator.
-        LUT_INDEX_WIDTH: positive := 13; -- Witdh of the indices of a precalculated array with sine values
+        LUT_INDEX_WIDTH: positive := 13; -- Witdh of the indices of a precalculated array with sin values
         DATA_WIDTH: positive := 14 -- Amplitude of the wave
     );
     port (
@@ -24,51 +25,66 @@ end sin_table;
 
 
 architecture rtl of sin_table is
-    constant LUT_ADDR_WIDTH: natural := LUT_INDEX_WIDTH - 2; -- Due to symmetry we store only 1/4 of the full wave
+    -- Due to symmetry we store only 1/4 of the full wave
+    constant LUT_ADDR_WIDTH: natural := LUT_INDEX_WIDTH - 2;
     constant FRAC_WIDTH: natural := PHASE_ACC_WIDTH - LUT_INDEX_WIDTH;
     constant NSAMPLES: natural := 2**LUT_ADDR_WIDTH;
     
-    -- Array containing a quarter of a sine wave
+    -- Array containing a quarter of a sin wave
     type signed_array is array (0 to NSAMPLES-1) of signed(DATA_WIDTH-1 downto 0);
 
-    -- Function that exists only to generate a sine wave to be placed in a bram
-    function generate_sine_lut(
+    -- Function that exists only to generate a sin wave to be placed in a bram
+    function generate_sin_lut(
         samplebw: natural
     ) return signed_array is
-        variable sine_table : signed_array;
+        variable sin_lut : signed_array;
         constant amplitude : real := 2.0**(samplebw - 1) - 1.0;
     begin
         for i in 0 to NSAMPLES-1 loop
-            sine_table(i) := to_signed(integer(amplitude * (sin(math_pi * real(i) / real(NSAMPLES) / 2.0))), samplebw);
+            sin_lut(i) := to_signed(integer(amplitude * (sin(math_pi * real(i+1) / real(NSAMPLES) / 2.0))), samplebw);
         end loop;
-        return sine_table;
+        return sin_lut;
     end function;
     
-    constant CONST_SIN_TABLE: signed_array := generate_sine_lut(DATA_WIDTH);
+    constant CONST_SIN_TABLE: signed_array := generate_sin_lut(DATA_WIDTH);
 
     -- Make sure the wave will be stored in bram.
     attribute ram_style: string;
     attribute ram_style of CONST_SIN_TABLE: constant is "block";
 
-    function get_sine_sample(
+    function get_sin_sample(
         phase: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0);
         lut: signed_array
     ) return signed is
         variable quadrant: std_logic_vector(1 downto 0);
         variable addr: unsigned(LUT_ADDR_WIDTH - 1 downto 0);
-        variable sine_val: signed(DATA_WIDTH-1 downto 0);
+        variable sin_val: signed(DATA_WIDTH-1 downto 0);
     begin
         quadrant := phase(phase'high downto phase'high-1);
         addr := unsigned(phase(phase'high-2 downto 0));
 
+        -- This method of wave generation repeats 0 in some cases and misses the maximum amplitude of the
+        -- target sin wave. To make it better we'd need one extra sample in the LUT but then it won't fit
+        -- into a single BRAM block
+        -- TODO: figure out how to add extra sample
         case quadrant is
-            when "00" => sine_val := CONST_SIN_TABLE(to_integer(addr));
-            when "01" => sine_val :=  CONST_SIN_TABLE(integer(NSAMPLES - 1) - to_integer(addr));
-            when "10" => sine_val :=  - CONST_SIN_TABLE(to_integer(addr));
-            when others => sine_val :=  - CONST_SIN_TABLE(integer(NSAMPLES - 1) - to_integer(addr));
+            when "00" => 
+                if addr = 0 then
+                    sin_val := (others => '0');
+                else
+                    sin_val := CONST_SIN_TABLE(to_integer(addr-1));
+                end if;
+            when "01" => sin_val :=  CONST_SIN_TABLE(integer(NSAMPLES - 1) - to_integer(addr));
+            when "10" => 
+                if addr = 0 then
+                    sin_val := (others => '0');
+                else
+                    sin_val := -CONST_SIN_TABLE(to_integer(addr-1));
+                end if;
+            when others => sin_val :=  - CONST_SIN_TABLE(integer(NSAMPLES - 1) - to_integer(addr));
         end case;
         
-        return sine_val;
+        return sin_val;
     end function;
 
     -- SIMULATION DEBUG SIGNALS
@@ -82,7 +98,7 @@ architecture rtl of sin_table is
     -- pragma translate_on
     
 begin
-    assert PHASE_ACC_WIDTH >= LUT_INDEX_WIDTH report "PHASE_ACC_WIDTH must be >= LUT_INDEX_WIDTH" severity failure;
+    assert PHASE_ACC_WIDTH > LUT_INDEX_WIDTH report "PHASE_ACC_WIDTH must be >= LUT_INDEX_WIDTH" severity failure;
     
     interpolate: process (i_clk)
         variable phase_index, phase_index_next: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0);
@@ -102,34 +118,42 @@ begin
             else
                 phase_index := i_phase(i_phase'high downto i_phase'high-LUT_INDEX_WIDTH+1);
                 debug_phase_index <= phase_index;
+
                 phase_index_next := std_logic_vector(resize(unsigned(phase_index) + 1, phase_index'length));
                 debug_phase_index_next <= phase_index_next;
+
                 -- Keeping the MSB for sign and filling it with 0
                 phase_frac := (others => '0');
                 phase_frac(phase_frac'high-1 downto 0) := signed(i_phase(FRAC_WIDTH-1 downto 0));
                 debug_phase_frac <= phase_frac;
-                y0 := get_sine_sample(phase_index, CONST_SIN_TABLE);
+                
+                y0 := get_sin_sample(phase_index, CONST_SIN_TABLE);
                 debug_y0 <= y0;
-                y1 := get_sine_sample(phase_index_next, CONST_SIN_TABLE);
+
+                y1 := get_sin_sample(phase_index_next, CONST_SIN_TABLE);
                 debug_y1 <= y1;
+
                 -- Difference in amplitude
                 ydiff := y1 - y0;
                 debug_ydiff <= ydiff;
+
                 -- (y1 - y0) * (x - x0) / (x1 - x0)
                 -- (x - x0) = phase_frac
                 -- (x1 - x0) = phase_index_next - phase_index = 1
-                -- Rifht FRAC_WIDTH bits is fractional part and should be discarded
+                -- Right FRAC_WIDTH bits is fractional part and should be discarded
                 scaled_ydiff := ydiff * phase_frac;
                 debug_scaled_ydiff <= scaled_ydiff;
+
                 -- Reducing MSB index by one to account for dummy sign bit from phase_frac
                 scaled_ydiff_int := scaled_ydiff(scaled_ydiff'high-1 downto FRAC_WIDTH);
                 debug_scaled_ydiff_int <= scaled_ydiff_int;
+                
                 interp := resize(y0, interp'length) + resize(scaled_ydiff_int, interp'length);
                 debug_interp <= interp;
 
 
                 o_data <= std_logic_vector(interp(DATA_WIDTH-1 downto 0));
-                -- TODO: make sure this is never 1 in simulation
+
                 debug_interp_overflow <= std_logic(interp(DATA_WIDTH));
             end if;
         end if;
