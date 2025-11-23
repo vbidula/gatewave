@@ -22,6 +22,7 @@ def build_cleanup(request):
 # Waveform tests
 @pytest.mark.parametrize("toplevel, test_module, PHASE_ACC_WIDTH, LUT_INDEX_WIDTH", [
     ("sin_table", "test_sin_table", 18, 13),
+    # ("sin_table", "test_sin_table", 20, 6),
     # ("saw_table", "test_saw_table"),
 ])
 def test_waveform(toplevel, test_module, PHASE_ACC_WIDTH, LUT_INDEX_WIDTH):
@@ -45,23 +46,29 @@ def test_waveform(toplevel, test_module, PHASE_ACC_WIDTH, LUT_INDEX_WIDTH):
         sim_build="build/tests",
     )
 
-# # Phase accumulator tests
-# @pytest.mark.parametrize("toplevel, test_module, FREQ_WIDTH, BASE_STEP_WIDTH, PHASE_ACC_WIDTH, CLK_FREQ_MHZ", [
-#     ("phase_acc", "test_phase_acc", 25, 18, 18, 100),
-# ])
-# def test_phase_acc(toplevel, test_module, FREQ_WIDTH, BASE_STEP_WIDTH, PHASE_ACC_WIDTH, CLK_FREQ_MHZ):
-#     run(
-#         toplevel=toplevel,
-#         module=test_module,
-#         simulator="ghdl",
-#         vhdl_sources=[str(Path("src") / f"{toplevel}.vhd")],
-#         toplevel_lang="vhdl",
-#         waves=True,
-#         parameters={
-#             "FREQ_WIDTH": FREQ_WIDTH,
-#             "BASE_STEP_WIDTH": BASE_STEP_WIDTH,
-#             "PHASE_ACC_WIDTH": PHASE_ACC_WIDTH,
-#             "CLK_FREQ_MHZ": CLK_FREQ_MHZ,
-#         },
-#         sim_build="build/tests",
-#     )
+# Phase accumulator tests
+@pytest.mark.parametrize("toplevel, test_module, FREQ_WIDTH, BASE_STEP_WIDTH, PHASE_ACC_WIDTH, CLK_FREQ_MHZ", [
+    ("phase_acc", "test_phase_acc", 25, 18, 18, 100),
+])
+def test_phase_acc(toplevel, test_module, FREQ_WIDTH, BASE_STEP_WIDTH, PHASE_ACC_WIDTH, CLK_FREQ_MHZ):
+    run(
+        toplevel=toplevel,
+        module=test_module,
+        simulator="ghdl",
+        vhdl_sources=[str(Path("src") / f"{toplevel}.vhd")],
+        toplevel_lang="vhdl",
+        waves=True,
+        parameters={
+            "FREQ_WIDTH": FREQ_WIDTH,
+            "BASE_STEP_WIDTH": BASE_STEP_WIDTH,
+            "PHASE_ACC_WIDTH": PHASE_ACC_WIDTH,
+            "CLK_FREQ_MHZ": CLK_FREQ_MHZ,
+        },
+        extra_env={
+            "FREQ_WIDTH": str(FREQ_WIDTH),
+            "BASE_STEP_WIDTH": str(BASE_STEP_WIDTH),
+            "PHASE_ACC_WIDTH": str(PHASE_ACC_WIDTH),
+            "CLK_FREQ_MHZ": str(CLK_FREQ_MHZ),
+        },
+        sim_build="build/tests",
+    )

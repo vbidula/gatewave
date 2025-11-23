@@ -61,6 +61,7 @@ async def sin_table_tb(dut):
 
         real_phase = 2 * np.pi * phase_in[i] / 2 ** PHASE_ACC_WIDTH
         data_target = int(np.round(np.sin(real_phase) * (2 ** (DATA_WIDTH - 1) - 1)))
+        # TODO: find out if this is true for any config. Currently tested only for defaults
         if np.abs(data_out[i]-data_target) > 1:
             raise RuntimeError("The discrepancy between target and calculated amplitude is too big. " +
             f"Got {data_out[i]} at phase {phase_in[i]},\n expected {data_target}")
