@@ -1,53 +1,62 @@
+from cocotb.triggers import ClockCycles
 import cocotb
-from cocotb.triggers import Timer, RisingEdge
+from cocotb.triggers import RisingEdge
 import numpy as np
-import os
+import logging
+from fpmath import UFixedPoint
 
+from .tb_utils import start_clock, reset, generic
 
-async def clock_gen(clk):
-    while True:
-        clk.value = 1
-        await Timer(5, unit="ns")
-        clk.value = 0
-        await Timer(5, unit="ns")
+log = logging.getLogger(f"cocotb.{__name__}")
+
+def set_freq(dut, hz: float):
+    # i_freq is 25 bit wide, last 11 bits are fractional; bdata is always np.ndarray
+    fp = int(UFixedPoint(generic("FREQ_WIDTH"), generic("FREQ_FRAC"), hz).bdata[0])
+    if dut.i_freq.value != fp:
+        log.debug(f"Setting input freq to {hz} Hz")
+        dut.i_freq.value = fp
+
 
 @cocotb.test()
 async def phase_acc_tb(dut):
-    cocotb.start_soon(clock_gen(dut.i_clk))
+    clk = start_clock(dut)
     
-    dut.i_rst.value = 1
-    await Timer(20, unit="ns")
-    dut.i_rst.value = 0
+    set_freq(dut, 0)
+    await reset(dut, cycles=2)
+    set_freq(dut, 440)
+    await ClockCycles(dut.i_clk, 10)
+    assert dut.o_phase_acc.value != 0, "rst=1 did not reset the phase"
+    await reset(dut, cycles=2)
 
-    freq_width = int(os.getenv("FREQ_WIDTH", len(dut.i_freq)))
-    base_step_width = int(os.getenv("BASE_STEP_WIDTH"))
-    phase_acc_width = int(os.getenv("PHASE_ACC_WIDTH"), len(dut.o_phase_acc))
-    clk_freq_mhz = int(os.getenv("CLK_FREQ_MHZ"))
+    assert dut.o_phase_acc.value == 0, "rst=1 did not reset the phase"
 
-    # i_freq is 25 bit wide, last 11 bits are fractional
-    dut._log.info(f"Setting input frequency to 0Hz")
-    dut.i_freq.value = 0
+    PHASE_ACC_WIDTH = generic("PHASE_ACC_WIDTH")
+    CLK_FREQ_MHZ = generic("CLK_FREQ_MHZ")
+    # FREQ_WIDTH = generic("FREQ_WIDTH")
+    # BASE_STEP_WIDTH = generic("BASE_STEP_WIDTH")
+    # INTERNAL_ACC_EXTRA_WIDTH: int = generic("INTERNAL_ACC_EXTRA_WIDTH")
 
-    nsteps = 40
-    phase_out = np.empty(nsteps, dtype=np.int32)
+    nsteps = 2000
+    freqs = [27.5, 440.0, 4186.0]
 
-    # +1 because of pipelining
-    for i in range(nsteps + 1):
+    phase_out = np.empty(nsteps*len(freqs), dtype=np.int32)
+
+    for i in range(nsteps * len(freqs)):
         await RisingEdge(dut.i_clk)
-        if i >= 1:
-            phase_out[i-1] = dut.o_phase_acc.value.integer
-        if i == nsteps // 4:
-            dut._log.info(f"Setting input frequency to A5=880Hz")
-            dut.i_freq.value = 400 << 11
-        if i == nsteps // 2:
-            dut._log.info(f"Setting input frequency to A4=440Hz")
-            dut.i_freq.value = 880 << 11
-        if i == nsteps // 4 * 3:
-            dut._log.info(f"Setting input frequency to A4=0Hz")
-            dut.i_freq.value = 0
+        phase_out[i] = dut.o_phase_acc.value.to_unsigned()
+        set_freq(dut, freqs[i // nsteps])
 
-    #TODO: create a python model and add comparions to the test.
+    log.info("Dumping data file")
+    np.savez("results", phase=phase_out)
 
-    dut._log.info("phase_acc_tb finished simulation")
-    dut._log.info("Dumping data file")
-    np.save(f"phase_acc", phase_out)
+    TOLERANCE = 0.5 # in cents
+    
+    for i, f_target in enumerate(freqs):
+        # Need to drop a few samples in front because of pipelining delay
+        drop_samples = 3
+        phase = np.unwrap(phase_out[i*nsteps + drop_samples:(i+1)*nsteps], period=2**PHASE_ACC_WIDTH)
+        slope = np.polyfit(np.arange(phase.size), phase, 1)[0]
+        f_hz = slope / 2**PHASE_ACC_WIDTH * CLK_FREQ_MHZ * 1e6
+        err_cent = np.abs(1200 * np.log2(f_hz / f_target))
+        log.info(f"Estimated error of {err_cent:.2f} cents at {f_target} Hz")
+        assert err_cent < TOLERANCE, f"Measured freq at {f_target} Hz did not meet tolerance of {TOLERANCE} cents"
