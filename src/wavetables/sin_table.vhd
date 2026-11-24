@@ -29,7 +29,11 @@ architecture rtl of sin_table is
     constant LUT_ADDR_WIDTH: natural := LUT_INDEX_WIDTH - 2;
     constant FRAC_WIDTH: natural := PHASE_ACC_WIDTH - LUT_INDEX_WIDTH;
     constant NSAMPLES: natural := 2**LUT_ADDR_WIDTH;
+    -- Worst error estimation
+    constant MAX_AMPL: real := 2.0**(DATA_WIDTH - 1) - 1.0;
+    constant WORST_INTERP_ERROR: real := MAX_AMPL * (MATH_PI / 2.0**LUT_INDEX_WIDTH)**2 / 2.0;
     
+
     -- Array containing a quarter of a sin wave
     type signed_array is array (0 to NSAMPLES-1) of signed(DATA_WIDTH-1 downto 0);
 
@@ -60,13 +64,14 @@ architecture rtl of sin_table is
         variable addr: unsigned(LUT_ADDR_WIDTH - 1 downto 0);
         variable sin_val: signed(DATA_WIDTH-1 downto 0);
     begin
+
         quadrant := phase(phase'high downto phase'high-1);
         addr := unsigned(phase(phase'high-2 downto 0));
 
         -- This method of wave generation repeats 0 in some cases and misses the maximum amplitude of the
         -- target sin wave. To make it better we'd need one extra sample in the LUT but then it won't fit
-        -- into a single BRAM block
-        -- TODO: figure out how to add extra sample
+        -- into a single BRAM block. Current design "hardcodes" 0 value, so it is stored at the expense
+        -- of extra logic and not BRAM.
         case quadrant is
             when "00" => 
                 if addr = 0 then
@@ -89,7 +94,7 @@ architecture rtl of sin_table is
 
     -- SIMULATION DEBUG SIGNALS
     -- pragma translate_off
-    signal debug_interp_overflow: std_logic;
+    signal debug_interp_of: std_logic;
     signal debug_phase_index, debug_phase_index_next: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0);
     signal debug_phase_frac: signed(FRAC_WIDTH downto 0);
     signal debug_y0, debug_y1, debug_ydiff, debug_scaled_ydiff_int: signed(DATA_WIDTH-1 downto 0);
@@ -98,7 +103,11 @@ architecture rtl of sin_table is
     -- pragma translate_on
     
 begin
-    assert PHASE_ACC_WIDTH > LUT_INDEX_WIDTH report "PHASE_ACC_WIDTH must be >= LUT_INDEX_WIDTH" severity failure;
+    assert PHASE_ACC_WIDTH >= LUT_INDEX_WIDTH report "PHASE_ACC_WIDTH must be >= LUT_INDEX_WIDTH" severity failure;
+    assert WORST_INTERP_ERROR < 1.0 report 
+            "Worst estimated interpolation error is " & real'image(WORST_INTERP_ERROR) & 
+            " >= 1 LSB and may dominate rounding error. Increase LUT_INDEX_WIDTH." 
+            severity failure;
     
     interpolate: process (i_clk)
         variable phase_index, phase_index_next: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0);
@@ -114,6 +123,7 @@ begin
         if rising_edge(i_clk) then
             if i_rst = '1' then 
                 o_data <= (others => '0');
+                debug_interp_of <= '0';
 
             else
                 phase_index := i_phase(i_phase'high downto i_phase'high-LUT_INDEX_WIDTH+1);
@@ -144,6 +154,11 @@ begin
                 scaled_ydiff := ydiff * phase_frac;
                 debug_scaled_ydiff <= scaled_ydiff;
 
+                -- TODO: add dither from an LFSR to scaled_ydiff before truncating. Slicing off FRAC_WIDTH bits
+                --       quantizes ydiff * frac with an error that repeats every table interval (ydiff is a small
+                --       integer, frac cycles through 2^FRAC_WIDTH values), which shows up as a comb of spurs at
+                --       multiples of 2^LUT_INDEX_WIDTH bins in a full-period FFT (SFDR ~98 dBc for 18/13/14).
+                --       Round-to-nearest alone only gains ~2 dB; dither decorrelates the error into the noise floor.
                 -- Reducing MSB index by one to account for dummy sign bit from phase_frac
                 scaled_ydiff_int := scaled_ydiff(scaled_ydiff'high-1 downto FRAC_WIDTH);
                 debug_scaled_ydiff_int <= scaled_ydiff_int;
@@ -154,9 +169,9 @@ begin
 
                 o_data <= std_logic_vector(interp(DATA_WIDTH-1 downto 0));
 
-                debug_interp_overflow <= std_logic(interp(DATA_WIDTH));
+                debug_interp_of <= interp(interp'high) xor interp(interp'high-1);
             end if;
         end if;
     end process;
 
-end architecture;
+end architecture;   
