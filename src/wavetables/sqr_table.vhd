@@ -5,15 +5,18 @@ use ieee.math_real.all;
 
 
 entity sqr_table is
-    -- Produces signed integer sine stored in BRAM. Only 1/4 period is stored; the other 
-    -- values are derived from symmentry.
+    -- Produces square at +/- maximum amplitude
+    -- TODO: zero frequency and therefore zero phase whould still produce DC in this wave, as opposed to other waves.
+    --       I should add logic that overrides output to 0 (possibly without click) when the voice is off
     generic (
-        PHASE_WIDTH: natural := 5;
-        DATA_WIDTH: natural := 8
+        -- Defaults designed for ramb36e1 to fit the wavetable in a single block.
+        PHASE_ACC_WIDTH: positive := 18; -- Width of the input phase accumulator.
+        DATA_WIDTH: positive := 14 -- Amplitude of the wave
     );
     port (
         i_clk:  in std_logic;
-        i_phase: in std_logic_vector(PHASE_WIDTH-1 downto 0);
+        i_rst: in std_logic;
+        i_phase: in std_logic_vector(PHASE_ACC_WIDTH-1 downto 0);
         o_data: out std_logic_vector(DATA_WIDTH-1 downto 0)
     );
 end sqr_table;
@@ -21,28 +24,15 @@ end sqr_table;
 
 
 architecture rtl of sqr_table is
-    -- constant MAX_VALUE: std_logic_vector(DATA_WIDTH - 1 downto 0) := ('0', others => '1');
-    -- constant MIN_VALUE: std_logic_vector(DATA_WIDTH - 1 downto 0) := (others => '1');
-    constant MAX_VALUE : std_logic_vector(DATA_WIDTH - 1 downto 0) :=
-    std_logic_vector(to_unsigned(2**(DATA_WIDTH - 1) - 1, DATA_WIDTH));
-
-    constant MIN_VALUE : std_logic_vector(DATA_WIDTH - 1 downto 0) :=
-        std_logic_vector(to_signed(- (2**(DATA_WIDTH - 1) - 1), DATA_WIDTH));
+    constant SQR_AMPL : signed(DATA_WIDTH-1 downto 0) := ('0', others => '1');
+    
 begin
-
-    process (i_clk)
-            variable sign : std_logic;
+    sqr: process (i_clk)
     begin
-        if rising_edge(i_clk) then
-            sign := i_phase(PHASE_WIDTH-1);
-            
-            case sign is
-                when '0' => o_data <= MAX_VALUE;
-                when '1' => o_data <= MIN_VALUE;
-                when others => o_data <= (others => '0'); 
-            end case;
-
-
+        if i_phase(PHASE_ACC_WIDTH-1) = '0' then
+            o_data <= std_logic_vector(SQR_AMPL);
+        else
+            o_data <= std_logic_vector(-SQR_AMPL);
         end if;
     end process;
 
