@@ -1,74 +1,76 @@
 import pytest
-import shutil
-import glob
-from cocotb_test.simulator import run
 from pathlib import Path
-import os
+from dataclasses import dataclass
+import shutil
+from cocotb_tools import runner
+from .tb_utils import generics_to_env
 
-@pytest.fixture(autouse=True)
-def move_waveform_files(request):
-    yield
-    for file in glob.glob("build/**/*.ghw", recursive=True):
-        shutil.move(file, request.config.wave_dest / Path(file).name)
-    for file in glob.glob("build/**/*.npy", recursive=True):
-        shutil.move(file, request.config.arr_dest / Path(file).name)
+@dataclass
+class SimConfig:
+    name: str
+    toplevel: str
+    sources: list[str]
+    module: str
+    generics: dict[str, int]
 
-@pytest.fixture(autouse=True)
-def build_cleanup(request):
-    yield
-    for file in glob.glob("build/**/*.xml", recursive=True):
-        os.remove(file)
 
-# Waveform tests
-@pytest.mark.parametrize("toplevel, test_module, PHASE_ACC_WIDTH, LUT_INDEX_WIDTH", [
-    ("sin_table", "test_sin_table", 18, 13),
-    # ("sin_table", "test_sin_table", 20, 6),
-    # ("saw_table", "test_saw_table"),
-])
-def test_waveform(toplevel, test_module, PHASE_ACC_WIDTH, LUT_INDEX_WIDTH):
-    run(
-        toplevel=toplevel,
-        module=test_module,
-        simulator="ghdl",
-        vhdl_sources=[str(Path("src") / "wavetables" / f"{toplevel}.vhd")],
-        toplevel_lang="vhdl",
-        waves=True,
-        parameters={
-            "PHASE_ACC_WIDTH": PHASE_ACC_WIDTH,
-            "LUT_INDEX_WIDTH": LUT_INDEX_WIDTH,
+CONFIGS = [
+    SimConfig(
+        name = "sin_table_18_13",
+        toplevel = "sin_table",
+        sources=["src/wavetables/sin_table.vhd"],
+        module="tests.test_sin_table",
+        generics={
+            "PHASE_ACC_WIDTH": 18,
+            "LUT_INDEX_WIDTH": 13,
             "DATA_WIDTH": 14,
         },
-        extra_env={
-            "DUT_PHASE_ACC_WIDTH": str(PHASE_ACC_WIDTH),
-            "DUT_LUT_INDEX_WIDTH": str(LUT_INDEX_WIDTH),
-            "DUT_DATA_WIDTH": "14",
+    ),
+    SimConfig(
+        name = "sin_table_16_10",
+        toplevel = "sin_table",
+        sources=["src/wavetables/sin_table.vhd"],
+        module="tests.test_sin_table",
+        generics={
+            "PHASE_ACC_WIDTH": 16,
+            "LUT_INDEX_WIDTH": 10,
+            "DATA_WIDTH": 12,
         },
-        sim_build="build/tests",
-    )
+    ),
+    SimConfig(
+        name = "phase_acc",
+        toplevel = "phase_acc",
+        sources=["src/phase_acc.vhd"],
+        module="tests.test_phase_acc",
+        generics={
+            "FREQ_WIDTH": 25,
+            "FREQ_FRAC": 11,
+            "BASE_STEP_WIDTH": 18,
+            "PHASE_ACC_WIDTH": 18,
+            "INTERNAL_ACC_EXTRA_WIDTH": 16,
+            "CLK_FREQ_MHZ": 100,
+        },
+    ),
+]
 
-# Phase accumulator tests
-@pytest.mark.parametrize("toplevel, test_module, FREQ_WIDTH, BASE_STEP_WIDTH, PHASE_ACC_WIDTH, CLK_FREQ_MHZ", [
-    ("phase_acc", "test_phase_acc", 25, 18, 18, 100),
-])
-def test_phase_acc(toplevel, test_module, FREQ_WIDTH, BASE_STEP_WIDTH, PHASE_ACC_WIDTH, CLK_FREQ_MHZ):
-    run(
-        toplevel=toplevel,
-        module=test_module,
-        simulator="ghdl",
-        vhdl_sources=[str(Path("src") / f"{toplevel}.vhd")],
-        toplevel_lang="vhdl",
+@pytest.mark.parametrize("cfg", CONFIGS, ids=lambda cfg: cfg.name)
+def test_rtl(cfg: SimConfig):
+    build_dir = Path("build") / cfg.name
+    shutil.rmtree(build_dir, ignore_errors=True)
+
+    run = runner.get_runner("ghdl")
+    run.build(
+        sources=cfg.sources,
+        hdl_toplevel=cfg.toplevel,
+        build_dir=build_dir,
+        )
+
+    run.test(
+        hdl_toplevel=cfg.toplevel,
+        test_module=cfg.module,
+        parameters=cfg.generics,
+        hdl_toplevel_lang="vhdl",
+        build_dir=build_dir,
+        extra_env=generics_to_env(cfg.generics),
         waves=True,
-        parameters={
-            "FREQ_WIDTH": FREQ_WIDTH,
-            "BASE_STEP_WIDTH": BASE_STEP_WIDTH,
-            "PHASE_ACC_WIDTH": PHASE_ACC_WIDTH,
-            "CLK_FREQ_MHZ": CLK_FREQ_MHZ,
-        },
-        extra_env={
-            "FREQ_WIDTH": str(FREQ_WIDTH),
-            "BASE_STEP_WIDTH": str(BASE_STEP_WIDTH),
-            "PHASE_ACC_WIDTH": str(PHASE_ACC_WIDTH),
-            "CLK_FREQ_MHZ": str(CLK_FREQ_MHZ),
-        },
-        sim_build="build/tests",
     )
