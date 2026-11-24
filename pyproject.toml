@@ -8,10 +8,9 @@ authors = [
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "fpmath @ git+https://github.com/vbidula/fpmath.git",
     "cocotb (>=2.0,<3.0)",
     "pytest (>=8.4.2,<9.0.0)",
-    "cocotb-test (>=0.2.6,<0.3.0)"
+    "fpmath @ file:///Users/vbidula/Code/fpmath"
     
 ]
 
@@ -22,3 +21,18 @@ build-backend = "poetry.core.masonry.api"
 
 
 
+[dependency-groups]
+dev = [
+    "jupyter (>=1.1.1,<2.0.0)",
+    "ipykernel (>=7.1.0,<8.0.0)",
+    "matplotlib (>=3.10.8,<4.0.0)"
+]
+
+[tool.poetry.dependencies]
+fpmath = {develop = true}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+log_cli = false
+log_format = "%(message)s"
+addopts = "-rA"
