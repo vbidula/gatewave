@@ -17,7 +17,7 @@ entity phase_acc is
     -- frequency to zero stops the counter and resets the phase to zero, but inactive voices
     -- should also be handled later by disabling audio outputs (I guess).
 
-    -- The calculated step in not necesserially an integer. It is a fixed point number
+    -- The calculated step is not necesserially an integer. It is a fixed point number
     -- depending on the defined constant widths. The full step has
     -- FREQ_WIDTH + BASE_STEP_WIDTH bitwidth (by default 25 and 18, maxed out for a DSP48E1)
     -- and FREQ_FRAC + BASE_STEP_FRAC fractional bits. BASE_STEP is scaled at elaboration
@@ -67,7 +67,7 @@ phase_acc_proc: process (i_clk)
     variable step: unsigned(FREQ_WIDTH+BASE_STEP_WIDTH-1 downto 0);
 begin
     
-    if rising_edge(i_clk)then
+    if rising_edge(i_clk) then
         if i_rst = '1' or unsigned(i_freq) = 0  then 
             phase_acc_reg <= (others => '0');
         else
