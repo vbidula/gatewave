@@ -1,13 +1,14 @@
-from cocotb.triggers import ClockCycles
-import cocotb
-from cocotb.triggers import RisingEdge
-import numpy as np
 import logging
+
+import cocotb
+import numpy as np
+from cocotb.triggers import ClockCycles, RisingEdge
 from fpmath import UFixedPoint
 
-from .tb_utils import start_clock, reset, generic
+from .tb_utils import generic, reset, start_clock
 
 log = logging.getLogger(f"cocotb.{__name__}")
+
 
 def set_freq(dut, hz: float):
     # i_freq is 25 bit wide, last 11 bits are fractional; bdata is always np.ndarray
@@ -19,8 +20,8 @@ def set_freq(dut, hz: float):
 
 @cocotb.test()
 async def phase_acc_tb(dut):
-    clk = start_clock(dut)
-    
+    start_clock(dut)
+
     set_freq(dut, 0)
     await reset(dut, cycles=2)
     set_freq(dut, 440)
@@ -39,7 +40,7 @@ async def phase_acc_tb(dut):
     nsteps = 2000
     freqs = [27.5, 440.0, 4186.0]
 
-    phase_out = np.empty(nsteps*len(freqs), dtype=np.int32)
+    phase_out = np.empty(nsteps * len(freqs), dtype=np.int32)
 
     for i in range(nsteps * len(freqs)):
         await RisingEdge(dut.i_clk)
@@ -49,14 +50,19 @@ async def phase_acc_tb(dut):
     log.info("Dumping data file")
     np.savez("results", phase=phase_out)
 
-    TOLERANCE = 0.5 # in cents
-    
+    TOLERANCE = 0.5  # in cents
+
     for i, f_target in enumerate(freqs):
         # Need to drop a few samples in front because of pipelining delay
         drop_samples = 3
-        phase = np.unwrap(phase_out[i*nsteps + drop_samples:(i+1)*nsteps], period=2**PHASE_ACC_WIDTH)
+        phase = np.unwrap(
+            phase_out[i * nsteps + drop_samples : (i + 1) * nsteps],
+            period=2**PHASE_ACC_WIDTH,
+        )
         slope = np.polyfit(np.arange(phase.size), phase, 1)[0]
         f_hz = slope / 2**PHASE_ACC_WIDTH * CLK_FREQ_MHZ * 1e6
         err_cent = np.abs(1200 * np.log2(f_hz / f_target))
         log.info(f"Estimated error of {err_cent:.2f} cents at {f_target} Hz")
-        assert err_cent < TOLERANCE, f"Measured freq at {f_target} Hz did not meet tolerance of {TOLERANCE} cents"
+        assert err_cent < TOLERANCE, (
+            f"Measured freq at {f_target} Hz did not meet tolerance of {TOLERANCE} cents"
+        )

@@ -6,10 +6,12 @@ from cocotb.triggers import ClockCycles
 CLK_PERIOD_NS = 10
 GENERIC_ENV_PREFIX = "GENERIC_"
 
+
 def start_clock(dut) -> Clock:
     clk = Clock(dut.i_clk, CLK_PERIOD_NS, unit="ns")
     clk.start(start_high=False)
     return clk
+
 
 async def reset(dut, cycles: int = 2) -> None:
     dut.i_rst.value = 1

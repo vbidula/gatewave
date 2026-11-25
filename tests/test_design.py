@@ -1,9 +1,12 @@
-import pytest
-from pathlib import Path
-from dataclasses import dataclass
 import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
 from cocotb_tools import runner
+
 from .tb_utils import generics_to_env
+
 
 @dataclass
 class SimConfig:
@@ -16,8 +19,8 @@ class SimConfig:
 
 CONFIGS = [
     SimConfig(
-        name = "sin_table_18_13",
-        toplevel = "sin_table",
+        name="sin_table_18_13",
+        toplevel="sin_table",
         sources=["src/wavetables/sin_table.vhd"],
         module="tests.test_sin_table",
         generics={
@@ -27,8 +30,8 @@ CONFIGS = [
         },
     ),
     SimConfig(
-        name = "sin_table_16_10",
-        toplevel = "sin_table",
+        name="sin_table_16_10",
+        toplevel="sin_table",
         sources=["src/wavetables/sin_table.vhd"],
         module="tests.test_sin_table",
         generics={
@@ -38,8 +41,8 @@ CONFIGS = [
         },
     ),
     SimConfig(
-        name = "phase_acc",
-        toplevel = "phase_acc",
+        name="phase_acc",
+        toplevel="phase_acc",
         sources=["src/phase_acc.vhd"],
         module="tests.test_phase_acc",
         generics={
@@ -53,6 +56,7 @@ CONFIGS = [
     ),
 ]
 
+
 @pytest.mark.parametrize("cfg", CONFIGS, ids=lambda cfg: cfg.name)
 def test_rtl(cfg: SimConfig):
     build_dir = Path("build") / cfg.name
@@ -63,7 +67,7 @@ def test_rtl(cfg: SimConfig):
         sources=cfg.sources,
         hdl_toplevel=cfg.toplevel,
         build_dir=build_dir,
-        )
+    )
 
     run.test(
         hdl_toplevel=cfg.toplevel,
