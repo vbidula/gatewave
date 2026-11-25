@@ -9,7 +9,6 @@ from .tb_utils import generic, reset, sinad_sfdr, start_clock
 log = logging.getLogger(f"cocotb.{__name__}")
 
 
-
 @cocotb.test()
 async def sine_tb(dut):
     start_clock(dut)

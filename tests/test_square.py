@@ -4,7 +4,7 @@ import cocotb
 import numpy as np
 from cocotb.triggers import RisingEdge
 
-from .tb_utils import generic, reset, sinad_sfdr, start_clock
+from .tb_utils import generic, reset, start_clock
 
 log = logging.getLogger(f"cocotb.{__name__}")
 
@@ -35,11 +35,14 @@ async def square_tb(dut):
     log.info("Dumping data file")
     np.savez("results", phase=phase_in, data_out=data_out)
 
-
     max_ampl = 2 ** (DATA_WIDTH - 1) - 1
-    square_ideal = max_ampl * np.where((np.arange(npoints) >> (PHASE_ACC_WIDTH-1)) & 1 == 1, -1, 1)
+    square_ideal = max_ampl * np.where(
+        (np.arange(npoints) >> (PHASE_ACC_WIDTH - 1)) & 1 == 1, -1, 1
+    )
 
-    np.testing.assert_equal(data_out[1:], square_ideal[:-1], "Produced square wave did not match the model")
+    np.testing.assert_equal(
+        data_out[1:], square_ideal[:-1], "Produced square wave did not match the model"
+    )
 
     # Band-limited oscillators may be needed in the future when aliasing becomes a problem.
     # In that case FFT will be needed to estimate energy in out of band frequencies

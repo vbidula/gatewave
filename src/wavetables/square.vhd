@@ -1,13 +1,10 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use ieee.math_real.all;
-
 
 entity square is
     -- Produces square at +/- maximum amplitude
     generic (
-        -- Defaults designed for ramb36e1 to fit the wavetable in a single block.
         PHASE_ACC_WIDTH: positive := 18; -- Width of the input phase accumulator.
         DATA_WIDTH: positive := 14 -- Amplitude of the wave
     );
