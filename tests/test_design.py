@@ -19,28 +19,6 @@ class SimConfig:
 
 CONFIGS = [
     SimConfig(
-        name="sin_table_18_13",
-        toplevel="sin_table",
-        sources=["src/wavetables/sin_table.vhd"],
-        module="tests.test_sin_table",
-        generics={
-            "PHASE_ACC_WIDTH": 18,
-            "LUT_INDEX_WIDTH": 13,
-            "DATA_WIDTH": 14,
-        },
-    ),
-    SimConfig(
-        name="sin_table_16_10",
-        toplevel="sin_table",
-        sources=["src/wavetables/sin_table.vhd"],
-        module="tests.test_sin_table",
-        generics={
-            "PHASE_ACC_WIDTH": 16,
-            "LUT_INDEX_WIDTH": 10,
-            "DATA_WIDTH": 12,
-        },
-    ),
-    SimConfig(
         name="phase_acc",
         toplevel="phase_acc",
         sources=["src/phase_acc.vhd"],
@@ -52,6 +30,38 @@ CONFIGS = [
             "PHASE_ACC_WIDTH": 18,
             "INTERNAL_ACC_EXTRA_WIDTH": 16,
             "CLK_FREQ_MHZ": 100,
+        },
+    ),
+    SimConfig(
+        name="sine_18_13",
+        toplevel="sine",
+        sources=["src/wavetables/sine.vhd"],
+        module="tests.test_sine",
+        generics={
+            "PHASE_ACC_WIDTH": 18,
+            "LUT_INDEX_WIDTH": 13,
+            "DATA_WIDTH": 14,
+        },
+    ),
+    SimConfig(
+        name="sine_16_10",
+        toplevel="sine",
+        sources=["src/wavetables/sine.vhd"],
+        module="tests.test_sine",
+        generics={
+            "PHASE_ACC_WIDTH": 16,
+            "LUT_INDEX_WIDTH": 10,
+            "DATA_WIDTH": 12,
+        },
+    ),
+    SimConfig(
+        name="square",
+        toplevel="square",
+        sources=["src/wavetables/square.vhd"],
+        module="tests.test_square",
+        generics={
+            "PHASE_ACC_WIDTH": 18,
+            "DATA_WIDTH": 14,
         },
     ),
 ]
