@@ -6,13 +6,13 @@ use ieee.math_real.all;
 
 entity sin_table is
     -- Produces signed integer sin stored in BRAM. Only 1/4 period is stored.
-    -- The other values are derived from symmentry.
+    -- The other values are derived from symmetry.
     -- PHASE_ACC_WIDTH must be bigger than LUT_INDEX_WIDTH in order for interpolation to work.
     generic (
         -- Defaults designed for ramb36e1 to fit the wavetable in a single block.
         PHASE_ACC_WIDTH: positive := 18; -- Width of the input phase accumulator.
-        LUT_INDEX_WIDTH: positive := 13; -- Witdh of the indices of a precalculated array with sin values
-        DATA_WIDTH: positive := 14 -- Amplitude of the wave
+        LUT_INDEX_WIDTH: positive := 13; -- Width of the indices of a precalculated array with sin values
+        DATA_WIDTH: positive := 14 -- Width of amplitude of the wave
     );
     port (
         i_clk:  in std_logic;
@@ -35,30 +35,29 @@ architecture rtl of sin_table is
     
 
     -- Array containing a quarter of a sin wave
-    type signed_array is array (0 to NSAMPLES-1) of signed(DATA_WIDTH-1 downto 0);
+    type sin_lut_t is array (0 to NSAMPLES-1) of signed(DATA_WIDTH-1 downto 0);
 
     -- Function that exists only to generate a sin wave to be placed in a bram
     function generate_sin_lut(
-        samplebw: natural
-    ) return signed_array is
-        variable sin_lut : signed_array;
-        constant amplitude : real := 2.0**(samplebw - 1) - 1.0;
+        data_width: natural
+    ) return sin_lut_t is
+        variable sin_lut : sin_lut_t;
+        constant amplitude : real := 2.0**(data_width - 1) - 1.0;
     begin
         for i in 0 to NSAMPLES-1 loop
-            sin_lut(i) := to_signed(integer(amplitude * (sin(math_pi * real(i+1) / real(NSAMPLES) / 2.0))), samplebw);
+            sin_lut(i) := to_signed(integer(amplitude * (sin(MATH_PI * real(i+1) / real(NSAMPLES) / 2.0))), data_width);
         end loop;
         return sin_lut;
     end function;
     
-    constant CONST_SIN_TABLE: signed_array := generate_sin_lut(DATA_WIDTH);
+    constant CONST_SIN_TABLE: sin_lut_t := generate_sin_lut(DATA_WIDTH);
 
     -- Make sure the wave will be stored in bram.
     attribute ram_style: string;
     attribute ram_style of CONST_SIN_TABLE: constant is "block";
 
     function get_sin_sample(
-        phase: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0);
-        lut: signed_array
+        phase: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0)
     ) return signed is
         variable quadrant: std_logic_vector(1 downto 0);
         variable addr: unsigned(LUT_ADDR_WIDTH - 1 downto 0);
@@ -109,7 +108,7 @@ begin
             " >= 1 LSB and may dominate rounding error. Increase LUT_INDEX_WIDTH." 
             severity failure;
     
-    interpolate: process (i_clk)
+    interpolate_proc: process (i_clk)
         variable phase_index, phase_index_next: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0);
         -- Intentionally added one bit in front for sign - easier multiplication
         -- In real math, this would represent a fixed-point number in [0, 1) (no integer part)
@@ -137,10 +136,10 @@ begin
                 phase_frac(phase_frac'high-1 downto 0) := signed(i_phase(FRAC_WIDTH-1 downto 0));
                 debug_phase_frac <= phase_frac;
                 
-                y0 := get_sin_sample(phase_index, CONST_SIN_TABLE);
+                y0 := get_sin_sample(phase_index);
                 debug_y0 <= y0;
 
-                y1 := get_sin_sample(phase_index_next, CONST_SIN_TABLE);
+                y1 := get_sin_sample(phase_index_next);
                 debug_y1 <= y1;
 
                 -- Difference in amplitude
