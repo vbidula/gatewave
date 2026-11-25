@@ -1,5 +1,6 @@
 import os
 
+import numpy as np
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
 
@@ -28,3 +29,10 @@ def generic(name: str) -> int:
     if gen_:
         return int(gen_)
     raise KeyError(f"The generic {name} is not defined in the environmental variables")
+
+
+def sinad_sfdr(x: np.ndarray) -> tuple[float, float]:
+    power = np.abs(np.fft.rfft(x)) ** 2
+    sinad = 10 * np.log10(power[1] / np.sum(power[2:]))
+    sfdr = 10 * np.log10(power[1] / np.max(power[2:]))
+    return sinad, sfdr

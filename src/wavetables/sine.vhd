@@ -4,7 +4,7 @@ use ieee.numeric_std.all;
 use ieee.math_real.all;
 
 
-entity sin_table is
+entity sine is
     -- Produces signed integer sin stored in BRAM. Only 1/4 period is stored.
     -- The other values are derived from symmetry.
     -- PHASE_ACC_WIDTH must be bigger than LUT_INDEX_WIDTH in order for interpolation to work.
@@ -20,11 +20,11 @@ entity sin_table is
         i_phase: in std_logic_vector(PHASE_ACC_WIDTH-1 downto 0);
         o_data: out std_logic_vector(DATA_WIDTH-1 downto 0)
     );
-end sin_table;
+end sine;
 
 
 
-architecture rtl of sin_table is
+architecture rtl of sine is
     -- Due to symmetry we store only 1/4 of the full wave
     constant LUT_ADDR_WIDTH: natural := LUT_INDEX_WIDTH - 2;
     constant FRAC_WIDTH: natural := PHASE_ACC_WIDTH - LUT_INDEX_WIDTH;

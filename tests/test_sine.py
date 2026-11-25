@@ -4,20 +4,14 @@ import cocotb
 import numpy as np
 from cocotb.triggers import RisingEdge
 
-from .tb_utils import generic, reset, start_clock
+from .tb_utils import generic, reset, sinad_sfdr, start_clock
 
 log = logging.getLogger(f"cocotb.{__name__}")
 
 
-def sinad_sfdr(x: np.ndarray) -> tuple[float, float]:
-    power = np.abs(np.fft.rfft(x)) ** 2
-    sinad = 10 * np.log10(power[1] / np.sum(power[2:]))
-    sfdr = 10 * np.log10(power[1] / np.max(power[2:]))
-    return sinad, sfdr
-
 
 @cocotb.test()
-async def sin_table_tb(dut):
+async def sine_tb(dut):
     start_clock(dut)
 
     await reset(dut)
