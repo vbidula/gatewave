@@ -2,9 +2,9 @@ import os
 
 import numpy as np
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles
+from cocotb.triggers import ClockCycles, FallingEdge
 
-CLK_PERIOD_NS = 10
+CLK_PERIOD_NS = 22.144
 GENERIC_ENV_PREFIX = "GENERIC_"
 
 
@@ -14,9 +14,21 @@ def start_clock(dut) -> Clock:
     return clk
 
 
-async def reset(dut, cycles: int = 2) -> None:
+async def sample_tick(dut, period: int = 4):
+    while True:
+        await ClockCycles(dut.i_clk, period - 1)
+        dut.i_sample_tick.value = 1
+        await ClockCycles(dut.i_clk, 1)
+        dut.i_sample_tick.value = 0
+
+
+async def reset(dut, cycles: int = 1) -> None:
+    if cycles < 1:
+        raise ValueError("Reset must be held for at least one cycle")
+    await FallingEdge(dut.i_clk)
     dut.i_rst.value = 1
     await ClockCycles(dut.i_clk, cycles)
+    await FallingEdge(dut.i_clk)
     dut.i_rst.value = 0
 
 

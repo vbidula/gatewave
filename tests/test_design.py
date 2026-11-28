@@ -24,12 +24,8 @@ CONFIGS = [
         sources=["src/phase_acc.vhd"],
         module="tests.test_phase_acc",
         generics={
-            "FREQ_WIDTH": 25,
-            "FREQ_FRAC": 11,
-            "BASE_STEP_WIDTH": 18,
+            "ACC_WIDTH": 32,
             "PHASE_ACC_WIDTH": 18,
-            "INTERNAL_ACC_EXTRA_WIDTH": 16,
-            "CLK_FREQ_MHZ": 100,
         },
     ),
     SimConfig(
