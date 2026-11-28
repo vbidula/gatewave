@@ -11,21 +11,22 @@ log = logging.getLogger(f"cocotb.{__name__}")
 
 @cocotb.test()
 async def sine_tb(dut):
+    PHASE_ACC_WIDTH = generic("PHASE_ACC_WIDTH")
+    DATA_WIDTH = generic("DATA_WIDTH")
+    LUT_INDEX_WIDTH = generic("LUT_INDEX_WIDTH")
+
     start_clock(dut)
 
     await reset(dut)
 
     assert dut.o_data.value == 0, "rst did not reset output data"
 
-    PHASE_ACC_WIDTH = generic("PHASE_ACC_WIDTH")
-    DATA_WIDTH = generic("DATA_WIDTH")
-    LUT_INDEX_WIDTH = generic("LUT_INDEX_WIDTH")
-
     npoints = 2**PHASE_ACC_WIDTH
     data_out = np.empty(npoints, dtype=np.int32)  # because data is 14 bit signed
     phase_in = np.arange(npoints, dtype=np.int32)
 
     dut.i_phase.value = int(phase_in[0])
+    dut.i_sample_tick.value = 1
 
     for i in range(npoints):
         await RisingEdge(dut.i_clk)

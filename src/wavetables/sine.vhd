@@ -17,6 +17,7 @@ entity sine is
     port (
         i_clk:  in std_logic;
         i_rst: in std_logic;
+        i_sample_tick: in std_logic;
         i_phase: in std_logic_vector(PHASE_ACC_WIDTH-1 downto 0);
         o_data: out std_logic_vector(DATA_WIDTH-1 downto 0)
     );
@@ -124,7 +125,7 @@ begin
                 o_data <= (others => '0');
                 debug_interp_of <= '0';
 
-            else
+            elsif i_sample_tick = '1' then
                 phase_index := i_phase(i_phase'high downto i_phase'high-LUT_INDEX_WIDTH+1);
                 debug_phase_index <= phase_index;
 
