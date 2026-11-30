@@ -1,8 +1,7 @@
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+context ieee.ieee_std_context;
 
-entity square is
+entity sqr is
     -- Produces square at +/- maximum amplitude
     generic (
         PHASE_ACC_WIDTH: positive := 18; -- Width of the input phase accumulator.
@@ -15,11 +14,11 @@ entity square is
         i_phase: in std_logic_vector(PHASE_ACC_WIDTH-1 downto 0);
         o_data: out std_logic_vector(DATA_WIDTH-1 downto 0)
     );
-end square;
+end sqr;
 
 
 
-architecture rtl of square is
+architecture rtl of sqr is
     constant AMPL : signed(DATA_WIDTH-1 downto 0) := ('0', others => '1');
     
 begin

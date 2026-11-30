@@ -2,7 +2,7 @@ import logging
 
 import cocotb
 import numpy as np
-from cocotb.triggers import RisingEdge
+from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
 
 from .tb_utils import generic, reset, sinad_sfdr, start_clock
 
@@ -10,7 +10,7 @@ log = logging.getLogger(f"cocotb.{__name__}")
 
 
 @cocotb.test()
-async def sine_tb(dut):
+async def sin_tb(dut):
     PHASE_ACC_WIDTH = generic("PHASE_ACC_WIDTH")
     DATA_WIDTH = generic("DATA_WIDTH")
     LUT_INDEX_WIDTH = generic("LUT_INDEX_WIDTH")
@@ -25,14 +25,14 @@ async def sine_tb(dut):
     data_out = np.empty(npoints, dtype=np.int32)  # because data is 14 bit signed
     phase_in = np.arange(npoints, dtype=np.int32)
 
-    dut.i_phase.value = int(phase_in[0])
     dut.i_sample_tick.value = 1
 
     for i in range(npoints):
+        await FallingEdge(dut.i_clk)
+        dut.i_phase.value = int(phase_in[i])
         await RisingEdge(dut.i_clk)
+        await ReadOnly()
         data_out[i] = dut.o_data.value.to_signed()
-        if i + 1 < npoints:
-            dut.i_phase.value = int(phase_in[i + 1])
 
     log.info("Dumping data file")
     np.savez("results", phase=phase_in, data_out=data_out)
@@ -41,7 +41,7 @@ async def sine_tb(dut):
     interp_err = max_ampl * (np.pi / 2**LUT_INDEX_WIDTH) ** 2 / 2  # in lsbs
     # exact values estimated from table rounding, interpolation and truncation
     err_lo, err_hi = -1.5 - interp_err, 0.5 + interp_err
-    err = data_out[1:] - max_ampl * np.sin(phase_in[:-1] / npoints * 2 * np.pi)
+    err = data_out - max_ampl * np.sin(phase_in / npoints * 2 * np.pi)
     assert np.min(err) >= err_lo and np.max(err) <= err_hi, (
         f"The error of the generated wave min = {np.min(err):.2f} and max = {np.max(err):.2f}"
         f" is not within the expected bounds {err_lo} LSB <= err <= {err_hi} LSB"

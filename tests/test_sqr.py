@@ -10,7 +10,7 @@ log = logging.getLogger(f"cocotb.{__name__}")
 
 
 @cocotb.test()
-async def square_tb(dut):
+async def sqr_tb(dut):
     PHASE_ACC_WIDTH = generic("PHASE_ACC_WIDTH")
     DATA_WIDTH = generic("DATA_WIDTH")
 

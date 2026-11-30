@@ -29,10 +29,10 @@ CONFIGS = [
         },
     ),
     SimConfig(
-        name="sine_18_13",
-        toplevel="sine",
-        sources=["src/wavetables/sine.vhd"],
-        module="tests.test_sine",
+        name="sin_18_13",
+        toplevel="sin",
+        sources=["src/wavetables/sin.vhd"],
+        module="tests.test_sin",
         generics={
             "PHASE_ACC_WIDTH": 18,
             "LUT_INDEX_WIDTH": 13,
@@ -40,10 +40,10 @@ CONFIGS = [
         },
     ),
     SimConfig(
-        name="sine_16_10",
-        toplevel="sine",
-        sources=["src/wavetables/sine.vhd"],
-        module="tests.test_sine",
+        name="sin_16_10",
+        toplevel="sin",
+        sources=["src/wavetables/sin.vhd"],
+        module="tests.test_sin",
         generics={
             "PHASE_ACC_WIDTH": 16,
             "LUT_INDEX_WIDTH": 10,
@@ -51,10 +51,20 @@ CONFIGS = [
         },
     ),
     SimConfig(
-        name="square",
-        toplevel="square",
-        sources=["src/wavetables/square.vhd"],
-        module="tests.test_square",
+        name="sqr",
+        toplevel="sqr",
+        sources=["src/wavetables/sqr.vhd"],
+        module="tests.test_sqr",
+        generics={
+            "PHASE_ACC_WIDTH": 18,
+            "DATA_WIDTH": 14,
+        },
+    ),
+    SimConfig(
+        name="saw",
+        toplevel="saw",
+        sources=["src/wavetables/saw.vhd"],
+        module="tests.test_saw",
         generics={
             "PHASE_ACC_WIDTH": 18,
             "DATA_WIDTH": 14,
@@ -73,6 +83,7 @@ def test_rtl(cfg: SimConfig):
         sources=cfg.sources,
         hdl_toplevel=cfg.toplevel,
         build_dir=build_dir,
+        build_args=["--std=08"],
     )
 
     run.test(
