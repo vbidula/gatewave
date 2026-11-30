@@ -35,4 +35,7 @@ fpmath = {develop = true}
 testpaths = ["tests"]
 log_cli = false
 log_format = "%(message)s"
-addopts = "-rA"
+addopts = "-rA --strict-markers"
+markers = [
+    "waves: the four basic waveshape oscillators (sin, sqr, saw, tri)",
+]

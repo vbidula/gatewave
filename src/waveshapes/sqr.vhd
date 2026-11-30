@@ -1,3 +1,7 @@
+-- Naive square driven by the phase MSB.
+-- Range: exactly +/-(2^(DATA_WIDTH-1)-1) (symmetric, 14 bits: +/-8191), never the minimum code.
+-- Phase 0: +max for the first half period, -max for the second.
+
 library ieee;
 context ieee.ieee_std_context;
 
@@ -5,7 +9,7 @@ entity sqr is
     -- Produces square at +/- maximum amplitude
     generic (
         PHASE_ACC_WIDTH: positive := 18; -- Width of the input phase accumulator.
-        DATA_WIDTH: positive := 14 -- Amplitude of the wave
+        DATA_WIDTH: positive := 14
     );
     port (
         i_clk:  in std_logic;

@@ -2,7 +2,7 @@ import os
 
 import numpy as np
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles, FallingEdge
+from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
 
 CLK_PERIOD_NS = 22.144
 GENERIC_ENV_PREFIX = "GENERIC_"
@@ -30,6 +30,21 @@ async def reset(dut, cycles: int = 1) -> None:
     await ClockCycles(dut.i_clk, cycles)
     await FallingEdge(dut.i_clk)
     dut.i_rst.value = 0
+
+async def swipe_phase(dut, npoints: int) -> np.ndarray:
+    phase_in = np.arange(npoints, dtype=np.int64)
+    data_out = np.empty(npoints, dtype=np.int64)
+    
+    for i in range(npoints):
+        await FallingEdge(dut.i_clk)
+        dut.i_sample_tick.value = 1
+        dut.i_phase.value = int(phase_in[i])
+        await RisingEdge(dut.i_clk)
+        await ReadOnly()
+        data_out[i] = dut.o_data.value.to_signed()
+    await FallingEdge(dut.i_clk)
+    dut.i_sample_tick.value = 0
+    return phase_in, data_out
 
 
 def generics_to_env(generics: dict[str, int]) -> dict[str, str]:

@@ -15,6 +15,7 @@ class SimConfig:
     sources: list[str]
     module: str
     generics: dict[str, int]
+    marks: list[str]
 
 
 CONFIGS = [
@@ -27,53 +28,77 @@ CONFIGS = [
             "ACC_WIDTH": 32,
             "PHASE_ACC_WIDTH": 18,
         },
+        marks=[],
     ),
     SimConfig(
         name="sin_18_13",
         toplevel="sin",
-        sources=["src/wavetables/sin.vhd"],
+        sources=["src/waveshapes/sin.vhd"],
         module="tests.test_sin",
         generics={
             "PHASE_ACC_WIDTH": 18,
             "LUT_INDEX_WIDTH": 13,
             "DATA_WIDTH": 14,
         },
+        marks=["waves"],
     ),
     SimConfig(
         name="sin_16_10",
         toplevel="sin",
-        sources=["src/wavetables/sin.vhd"],
+        sources=["src/waveshapes/sin.vhd"],
         module="tests.test_sin",
         generics={
             "PHASE_ACC_WIDTH": 16,
             "LUT_INDEX_WIDTH": 10,
             "DATA_WIDTH": 12,
         },
+        marks=["waves"],
     ),
     SimConfig(
         name="sqr",
         toplevel="sqr",
-        sources=["src/wavetables/sqr.vhd"],
+        sources=["src/waveshapes/sqr.vhd"],
         module="tests.test_sqr",
         generics={
             "PHASE_ACC_WIDTH": 18,
             "DATA_WIDTH": 14,
         },
+        marks=["waves"],
     ),
     SimConfig(
         name="saw",
         toplevel="saw",
-        sources=["src/wavetables/saw.vhd"],
+        sources=["src/waveshapes/saw.vhd"],
         module="tests.test_saw",
         generics={
             "PHASE_ACC_WIDTH": 18,
             "DATA_WIDTH": 14,
         },
+        marks=["waves"],
+    ),
+    SimConfig(
+        name="tri",
+        toplevel="tri",
+        sources=["src/waveshapes/tri.vhd"],
+        module="tests.test_tri",
+        generics={
+            "PHASE_ACC_WIDTH": 18,
+            "DATA_WIDTH": 14,
+        },
+        marks=["waves"],
     ),
 ]
 
 
-@pytest.mark.parametrize("cfg", CONFIGS, ids=lambda cfg: cfg.name)
+@pytest.mark.parametrize(
+    "cfg",
+    [
+        pytest.param(
+            c, marks=[getattr(pytest.mark, mark) for mark in c.marks], id=c.name
+        )
+        for c in CONFIGS
+    ],
+)
 def test_rtl(cfg: SimConfig):
     build_dir = Path("build") / cfg.name
     shutil.rmtree(build_dir, ignore_errors=True)

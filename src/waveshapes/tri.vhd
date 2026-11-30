@@ -1,10 +1,16 @@
+-- Naive triangle: phase shifted by +1/4 period, folded, then made bipolar.
+-- Range: -2^(DATA_WIDTH-1) .. 2^(DATA_WIDTH-1)-1 (full two's complement, asymmetric;
+--        14 bits: -8192 .. 8191). Mean is -0.5 LSB.
+-- Phase 0: output 0, rising; peak at 1/4 period, minimum at 3/4 period.
+-- Note: the minimum code has no positive counterpart, so negating it overflows.
+
 library ieee;
 context ieee.ieee_std_context;
 
 entity tri is
     generic (
         PHASE_ACC_WIDTH: positive := 18; -- Width of the input phase accumulator.
-        DATA_WIDTH: positive := 14 -- Amplitude of the wave
+        DATA_WIDTH: positive := 14
     );
     port (
         i_clk:  in std_logic;
@@ -36,7 +42,7 @@ begin
             elsif i_sample_tick = '1' then
                 -- Modifying top bits to shift the phase by a quarter of period
                 -- so it starts at 0. Equivalent to adding a quarter-period phase constant
-                sp(sp'range) := (
+                sp := (
                     (i_phase(i_phase'high) xor i_phase(i_phase'high - 1)) &
                     (not i_phase(i_phase'high-1)) &
                     i_phase(i_phase'high-2 downto i_phase'high-sp'high)

@@ -1,3 +1,7 @@
+-- Range: |x| <= 2^(DATA_WIDTH-1)-1 (symmetric, 14 bits: +/-8191), never the minimum code.
+--        The peak may fall 1 LSB short of it (see get_sin_sample).
+-- Phase 0: output 0, rising.
+
 library ieee;
 context ieee.ieee_std_context;
 use ieee.math_real.all;

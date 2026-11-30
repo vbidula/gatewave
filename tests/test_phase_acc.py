@@ -183,7 +183,6 @@ async def phase_acc_tb(dut):
         log.info("Dumping data file")
         np.savez(f"results_{f_target:.2f}", phase=phase_out)
 
-
         phase = np.unwrap(phase_out[2:], period=2**PHASE_ACC_WIDTH)
         slope = np.polyfit(np.arange(phase.size), phase, 1)[0]
         f_hz = slope / 2**PHASE_ACC_WIDTH * FS_HZ
