@@ -33,7 +33,7 @@ CONFIGS = [
     SimConfig(
         name="sin_18_13",
         toplevel="sin",
-        sources=["src/waveshapes/sin.vhd"],
+        sources=["src/synth_pkg.vhd", "src/waveshapes/sin.vhd"],
         module="tests.test_sin",
         generics={
             "PHASE_ACC_WIDTH": 18,
@@ -45,7 +45,7 @@ CONFIGS = [
     SimConfig(
         name="sin_16_10",
         toplevel="sin",
-        sources=["src/waveshapes/sin.vhd"],
+        sources=["src/synth_pkg.vhd", "src/waveshapes/sin.vhd"],
         module="tests.test_sin",
         generics={
             "PHASE_ACC_WIDTH": 16,
@@ -57,7 +57,7 @@ CONFIGS = [
     SimConfig(
         name="sqr",
         toplevel="sqr",
-        sources=["src/waveshapes/sqr.vhd"],
+        sources=["src/synth_pkg.vhd", "src/waveshapes/sqr.vhd"],
         module="tests.test_sqr",
         generics={
             "PHASE_ACC_WIDTH": 18,
@@ -68,7 +68,7 @@ CONFIGS = [
     SimConfig(
         name="saw",
         toplevel="saw",
-        sources=["src/waveshapes/saw.vhd"],
+        sources=["src/synth_pkg.vhd", "src/waveshapes/saw.vhd"],
         module="tests.test_saw",
         generics={
             "PHASE_ACC_WIDTH": 18,
@@ -79,7 +79,7 @@ CONFIGS = [
     SimConfig(
         name="tri",
         toplevel="tri",
-        sources=["src/waveshapes/tri.vhd"],
+        sources=["src/synth_pkg.vhd", "src/waveshapes/tri.vhd"],
         module="tests.test_tri",
         generics={
             "PHASE_ACC_WIDTH": 18,

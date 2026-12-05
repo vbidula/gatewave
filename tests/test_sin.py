@@ -3,7 +3,14 @@ import logging
 import cocotb
 import numpy as np
 
-from .tb_utils import generic, reset, sinad_sfdr, start_clock, swipe_phase
+from .tb_utils import (
+    generic,
+    reset,
+    sinad_sfdr,
+    start_clock,
+    swipe_phase,
+    vhdl_constant,
+)
 
 log = logging.getLogger(f"cocotb.{__name__}")
 
@@ -13,6 +20,7 @@ async def sin_tb(dut):
     PHASE_ACC_WIDTH = generic("PHASE_ACC_WIDTH")
     DATA_WIDTH = generic("DATA_WIDTH")
     LUT_INDEX_WIDTH = generic("LUT_INDEX_WIDTH")
+    LATENCY = vhdl_constant("SIN_LATENCY")
 
     start_clock(dut)
 
@@ -21,7 +29,7 @@ async def sin_tb(dut):
     assert dut.o_data.value.to_signed() == 0, "rst did not reset output data"
 
     npoints = 2**PHASE_ACC_WIDTH
-    phase_in, data_out = await swipe_phase(dut, npoints)
+    phase_in, data_out = await swipe_phase(dut, npoints, LATENCY)
 
     log.info("Dumping data file")
     np.savez("results", phase=phase_in, data_out=data_out)

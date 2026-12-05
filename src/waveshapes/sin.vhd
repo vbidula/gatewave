@@ -1,6 +1,7 @@
 -- Range: |x| <= 2^(DATA_WIDTH-1)-1 (symmetric, 14 bits: +/-8191), never the minimum code.
---        The peak may fall 1 LSB short of it (see get_sin_sample).
+--        The peak may fall 1 LSB short of it (see lut_request).
 -- Phase 0: output 0, rising.
+-- Latency: SIN_LATENCY clocks (see synth_pkg).
 
 library ieee;
 context ieee.ieee_std_context;
@@ -20,16 +21,17 @@ entity sin is
     port (
         i_clk:  in std_logic;
         i_rst: in std_logic;
-        i_sample_tick: in std_logic;
+        i_valid: in std_logic;
         i_phase: in std_logic_vector(PHASE_ACC_WIDTH-1 downto 0);
-        o_data: out std_logic_vector(DATA_WIDTH-1 downto 0)
+        o_data: out std_logic_vector(DATA_WIDTH-1 downto 0);
+        o_valid: out std_logic
     );
 end sin;
 
 
 
 architecture rtl of sin is
-    -- Due to symmetry we store only 1/4 of the full wave
+    -- Due to symmetry only 1/4 of the full wave is stored
     constant LUT_ADDR_WIDTH: natural := LUT_INDEX_WIDTH - 2;
     constant FRAC_WIDTH: natural := PHASE_ACC_WIDTH - LUT_INDEX_WIDTH;
     constant NSAMPLES: natural := 2**LUT_ADDR_WIDTH;
@@ -41,35 +43,53 @@ architecture rtl of sin is
     -- Array containing a quarter of a sin wave
     type sin_lut_t is array (0 to NSAMPLES-1) of signed(DATA_WIDTH-1 downto 0);
 
+    -- LUT request record returned by lut_request function. The function is separate 
+    -- so a register can be added before sample read enabling the use of BRAM
+    type lut_req_t is record
+        addr: unsigned(LUT_ADDR_WIDTH-1 downto 0);
+        neg: std_logic;
+        zero: std_logic;
+    end record;
+
     -- Function that exists only to generate a sin wave to be placed in a bram
-    function generate_sin_lut(
-        data_width: natural
-    ) return sin_lut_t is
+    function generate_sin_lut 
+    return sin_lut_t is
         variable sin_lut : sin_lut_t;
-        constant amplitude : real := 2.0**(data_width - 1) - 1.0;
     begin
         for i in 0 to NSAMPLES-1 loop
-            sin_lut(i) := to_signed(integer(amplitude * (ieee.math_real.sin(MATH_PI * real(i+1) / real(NSAMPLES) / 2.0))), data_width);
+            sin_lut(i) := to_signed(integer(MAX_AMPL * (ieee.math_real.sin(MATH_PI * real(i+1) / real(NSAMPLES) / 2.0))), DATA_WIDTH);
         end loop;
         return sin_lut;
     end function;
     
-    constant CONST_SIN_TABLE: sin_lut_t := generate_sin_lut(DATA_WIDTH);
+    constant SIN_LUT: sin_lut_t := generate_sin_lut;
 
     -- Make sure the wave will be stored in bram.
-    attribute ram_style: string;
-    attribute ram_style of CONST_SIN_TABLE: constant is "block";
+    attribute rom_style: string;
+    attribute rom_style of SIN_LUT: constant is "block";
 
-    function get_sin_sample(
+    -- DATA DELAY SIGNALS - to add registers for BRAM and DSP blocks
+    signal raw0_s1, raw1_s1: signed(DATA_WIDTH-1 downto 0);
+    signal req0_s1, req1_s1: lut_req_t;
+    -- Intentionally added one bit in front for sign - easier multiplication
+    -- In real math, this would represent a fixed-point number in [0, 1) (no integer part)
+    signal phase_frac_s1: signed(FRAC_WIDTH downto 0);
+    signal valid_s1, valid_s2: std_logic;
+    signal y0_s2: signed(DATA_WIDTH-1 downto 0);
+    signal prod_s2: signed(DATA_WIDTH + FRAC_WIDTH downto 0); -- DSP mult output
+
+    function lut_request(
         phase: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0)
-    ) return signed is
+    ) return lut_req_t is
         variable quadrant: std_logic_vector(1 downto 0);
         variable addr: unsigned(LUT_ADDR_WIDTH - 1 downto 0);
-        variable sin_val: signed(DATA_WIDTH-1 downto 0);
+        variable lut_req: lut_req_t;
     begin
-
         quadrant := phase(phase'high downto phase'high-1);
         addr := unsigned(phase(phase'high-2 downto 0));
+        lut_req.addr := (others => '0');
+        lut_req.neg := '0';
+        lut_req.zero := '0';
 
         -- This method of wave generation repeats 0 in some cases and misses the maximum amplitude of the
         -- target sin wave. To make it better we'd need one extra sample in the LUT but then it won't fit
@@ -78,32 +98,41 @@ architecture rtl of sin is
         case quadrant is
             when "00" => 
                 if addr = 0 then
-                    sin_val := (others => '0');
+                    lut_req.zero := '1';
                 else
-                    sin_val := CONST_SIN_TABLE(to_integer(addr-1));
+                    lut_req.addr := addr-1;
                 end if;
-            when "01" => sin_val :=  CONST_SIN_TABLE(integer(NSAMPLES - 1) - to_integer(addr));
+            when "01" => 
+                lut_req.addr := not addr;
             when "10" => 
                 if addr = 0 then
-                    sin_val := (others => '0');
+                    lut_req.zero := '1';
                 else
-                    sin_val := -CONST_SIN_TABLE(to_integer(addr-1));
+                    lut_req.neg := '1';
+                    lut_req.addr := addr-1;
                 end if;
-            when others => sin_val :=  - CONST_SIN_TABLE(integer(NSAMPLES - 1) - to_integer(addr));
+            when others => 
+                lut_req.neg := '1';
+                lut_req.addr := not addr;
         end case;
-        
-        return sin_val;
+        return lut_req;
     end function;
 
-    -- SIMULATION DEBUG SIGNALS
-    -- pragma translate_off
-    signal debug_interp_of: std_logic;
-    signal debug_phase_index, debug_phase_index_next: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0);
-    signal debug_phase_frac: signed(FRAC_WIDTH downto 0);
-    signal debug_y0, debug_y1, debug_ydiff, debug_scaled_ydiff_int: signed(DATA_WIDTH-1 downto 0);
-    signal debug_scaled_ydiff: signed(debug_y0'length + debug_phase_frac'length - 1 downto 0);
-    signal debug_interp: signed(DATA_WIDTH downto 0);
-    -- pragma translate_on
+    -- Takes already-read sample and applies negation / zero mux
+    function lut_apply(
+        raw: signed(DATA_WIDTH-1 downto 0);
+        req: lut_req_t
+    ) return signed is
+    begin
+        if req.zero = '1' then
+            return (raw'range => '0');
+        elsif req.neg = '1' then
+            return -raw;
+        else
+            return raw;
+        end if;
+    end function;
+    
     
 begin
     assert PHASE_ACC_WIDTH >= LUT_INDEX_WIDTH report "PHASE_ACC_WIDTH must be >= LUT_INDEX_WIDTH" severity failure;
@@ -113,66 +142,63 @@ begin
             severity failure;
     
     interpolate_proc: process (i_clk)
-        variable phase_index, phase_index_next: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0);
-        -- Intentionally added one bit in front for sign - easier multiplication
-        -- In real math, this would represent a fixed-point number in [0, 1) (no integer part)
-        variable phase_frac: signed(FRAC_WIDTH downto 0);
-        variable y0, y1, ydiff, scaled_ydiff_int: signed(DATA_WIDTH-1 downto 0);
-        variable scaled_ydiff: signed(y0'length + phase_frac'length - 1 downto 0);
+        variable idx0_s0, idx1_s0: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0); -- phase indices
+        variable y0_s1, y1_s1, dy_s1, prod_int_s2: signed(DATA_WIDTH-1 downto 0);
         -- One extra bit would be needed to formally handle sum bit growth,
         -- but the interpolated value should never be wider that DATA_WIDTH 
-        variable interp: signed(DATA_WIDTH downto 0);
+        variable interp_s2: signed(DATA_WIDTH downto 0);
+        variable lut_req0_s0, lut_req1_s0: lut_req_t; 
     begin
         if rising_edge(i_clk) then
+            idx0_s0 := i_phase(i_phase'high downto i_phase'high-LUT_INDEX_WIDTH+1);
+            idx1_s0 := std_logic_vector(resize(unsigned(idx0_s0) + 1, idx0_s0'length));
+
+            -- Keeping the MSB for sign and filling it with 0
+            phase_frac_s1 <= ('0' & signed(i_phase(FRAC_WIDTH-1 downto 0)));
+            
+            lut_req0_s0 := lut_request(idx0_s0);
+            req0_s1 <= lut_req0_s0;
+            raw0_s1 <= SIN_LUT(to_integer(lut_req0_s0.addr));
+            y0_s1 := lut_apply(raw0_s1, req0_s1);
+
+            lut_req1_s0 := lut_request(idx1_s0);
+            req1_s1 <= lut_req1_s0;
+            raw1_s1 <= SIN_LUT(to_integer(lut_req1_s0.addr));
+            y1_s1 := lut_apply(raw1_s1, req1_s1);
+
+            -- Difference in amplitude
+            dy_s1 := y1_s1 - y0_s1;
+            
+            -- (y1 - y0) * (x - x0) / (x1 - x0)
+            -- (x - x0) = phase_frac
+            -- (x1 - x0) = idx1 - idx0 = 1
+            -- Right FRAC_WIDTH bits is fractional part and should be discarded
+            prod_s2 <= dy_s1 * phase_frac_s1;
+
+            -- TODO: add dither from an LFSR to prod_s2 before truncating. Slicing off FRAC_WIDTH bits
+            --       quantizes dy * frac with an error that repeats every table interval (dy is a small
+            --       integer, frac cycles through 2^FRAC_WIDTH values), which shows up as a comb of spurs at
+            --       multiples of 2^LUT_INDEX_WIDTH bins in a full-period FFT (SFDR ~98 dBc for 18/13/14).
+            --       Round-to-nearest alone only gains ~2 dB; dither decorrelates the error into the noise floor.
+            -- Reducing MSB index by one to account for dummy sign bit from phase_frac
+            prod_int_s2 := prod_s2(prod_s2'high-1 downto FRAC_WIDTH);
+            
+            y0_s2 <= y0_s1;
+            interp_s2 := resize(y0_s2, interp_s2'length) + resize(prod_int_s2, interp_s2'length);
+
+
+            o_data <= std_logic_vector(interp_s2(DATA_WIDTH-1 downto 0));
+            valid_s1 <= i_valid;
+            valid_s2 <= valid_s1;
+            o_valid <= valid_s2;
+
+            assert i_rst = '1' or interp_s2(interp_s2'high) = interp_s2(interp_s2'high-1) report "interp overflow" severity error;
+
             if i_rst = '1' then 
                 o_data <= (others => '0');
-                debug_interp_of <= '0';
-
-            elsif i_sample_tick = '1' then
-                phase_index := i_phase(i_phase'high downto i_phase'high-LUT_INDEX_WIDTH+1);
-                debug_phase_index <= phase_index;
-
-                phase_index_next := std_logic_vector(resize(unsigned(phase_index) + 1, phase_index'length));
-                debug_phase_index_next <= phase_index_next;
-
-                -- Keeping the MSB for sign and filling it with 0
-                phase_frac := (others => '0');
-                phase_frac(phase_frac'high-1 downto 0) := signed(i_phase(FRAC_WIDTH-1 downto 0));
-                debug_phase_frac <= phase_frac;
-                
-                y0 := get_sin_sample(phase_index);
-                debug_y0 <= y0;
-
-                y1 := get_sin_sample(phase_index_next);
-                debug_y1 <= y1;
-
-                -- Difference in amplitude
-                ydiff := y1 - y0;
-                debug_ydiff <= ydiff;
-
-                -- (y1 - y0) * (x - x0) / (x1 - x0)
-                -- (x - x0) = phase_frac
-                -- (x1 - x0) = phase_index_next - phase_index = 1
-                -- Right FRAC_WIDTH bits is fractional part and should be discarded
-                scaled_ydiff := ydiff * phase_frac;
-                debug_scaled_ydiff <= scaled_ydiff;
-
-                -- TODO: add dither from an LFSR to scaled_ydiff before truncating. Slicing off FRAC_WIDTH bits
-                --       quantizes ydiff * frac with an error that repeats every table interval (ydiff is a small
-                --       integer, frac cycles through 2^FRAC_WIDTH values), which shows up as a comb of spurs at
-                --       multiples of 2^LUT_INDEX_WIDTH bins in a full-period FFT (SFDR ~98 dBc for 18/13/14).
-                --       Round-to-nearest alone only gains ~2 dB; dither decorrelates the error into the noise floor.
-                -- Reducing MSB index by one to account for dummy sign bit from phase_frac
-                scaled_ydiff_int := scaled_ydiff(scaled_ydiff'high-1 downto FRAC_WIDTH);
-                debug_scaled_ydiff_int <= scaled_ydiff_int;
-                
-                interp := resize(y0, interp'length) + resize(scaled_ydiff_int, interp'length);
-                debug_interp <= interp;
-
-
-                o_data <= std_logic_vector(interp(DATA_WIDTH-1 downto 0));
-
-                debug_interp_of <= interp(interp'high) xor interp(interp'high-1);
+                valid_s1 <= '0';
+                valid_s2 <= '0';
+                o_valid <= '0';
             end if;
         end if;
     end process;

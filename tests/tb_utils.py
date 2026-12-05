@@ -1,4 +1,6 @@
 import os
+import re
+from pathlib import Path
 
 import numpy as np
 from cocotb.clock import Clock
@@ -31,19 +33,28 @@ async def reset(dut, cycles: int = 1) -> None:
     await FallingEdge(dut.i_clk)
     dut.i_rst.value = 0
 
-async def swipe_phase(dut, npoints: int) -> np.ndarray:
+
+async def swipe_phase(dut, npoints: int, latency: int) -> np.ndarray:
+    # A 1-register module shows its output on the edge that captures the input,
+    # so the output for phase_in[i] is read latency - 1 clocks later.
+    # The first latency - 1 reads are pipeline fill (o_valid = 0, may hold 'U'),
+    # so they are skipped.
     phase_in = np.arange(npoints, dtype=np.int64)
     data_out = np.empty(npoints, dtype=np.int64)
-    
-    for i in range(npoints):
+
+    for i in range(npoints + latency - 1):
         await FallingEdge(dut.i_clk)
-        dut.i_sample_tick.value = 1
-        dut.i_phase.value = int(phase_in[i])
+        if i < npoints:
+            dut.i_valid.value = 1
+            dut.i_phase.value = int(phase_in[i])
+        else:
+            dut.i_valid.value = 0  # flush the pipeline
         await RisingEdge(dut.i_clk)
         await ReadOnly()
-        data_out[i] = dut.o_data.value.to_signed()
+        if i >= latency - 1:
+            data_out[i - (latency - 1)] = dut.o_data.value.to_signed()
     await FallingEdge(dut.i_clk)
-    dut.i_sample_tick.value = 0
+    dut.i_valid.value = 0
     return phase_in, data_out
 
 
@@ -56,6 +67,17 @@ def generic(name: str) -> int:
     if gen_:
         return int(gen_)
     raise KeyError(f"The generic {name} is not defined in the environmental variables")
+
+
+def vhdl_constant(name: str, path: str = "src/synth_pkg.vhd") -> int:
+    # path is relative to the repo root; cocotb runs from build/<cfg>
+    text = (Path(__file__).parents[1] / path).read_text()
+    match = re.search(
+        rf"constant\s+{name}\s*:\s*\w+\s*:=\s*(\d+)\s*;", text, re.IGNORECASE
+    )
+    if match:
+        return int(match.group(1))
+    raise KeyError(f"Constant {name} not found in {path}")
 
 
 def sinad_sfdr(x: np.ndarray) -> tuple[float, float]:
