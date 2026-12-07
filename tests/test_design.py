@@ -31,6 +31,39 @@ CONFIGS = [
         marks=[],
     ),
     SimConfig(
+        name="pipeline_delay_5",
+        toplevel="pipeline_delay",
+        sources=["src/pipeline_delay.vhd"],
+        module="tests.test_pipeline_delay",
+        generics={
+            "DATA_WIDTH": 18,
+            "DELAY_CLK": 5,
+        },
+        marks=[],
+    ),
+    SimConfig(
+        name="pipeline_delay_1",
+        toplevel="pipeline_delay",
+        sources=["src/pipeline_delay.vhd"],
+        module="tests.test_pipeline_delay",
+        generics={
+            "DATA_WIDTH": 18,
+            "DELAY_CLK": 1,
+        },
+        marks=[],
+    ),
+    SimConfig(
+        name="pipeline_delay_0",
+        toplevel="pipeline_delay",
+        sources=["src/pipeline_delay.vhd"],
+        module="tests.test_pipeline_delay",
+        generics={
+            "DATA_WIDTH": 18,
+            "DELAY_CLK": 0,
+        },
+        marks=[],
+    ),
+    SimConfig(
         name="sin_18_13",
         toplevel="sin",
         sources=["src/synth_pkg.vhd", "src/waveshapes/sin.vhd"],
