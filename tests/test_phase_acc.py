@@ -15,41 +15,41 @@ def regular_schedule(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     rst = np.zeros(npoints, dtype=np.int64)
     rst[0] = 1
-    tick = np.zeros(npoints, dtype=np.int64)
-    tick[2::4] = 1
+    valid = np.zeros(npoints, dtype=np.int64)
+    valid[2::4] = 1
     inc = np.full(npoints, increment, dtype=np.int64)
-    return rst, tick, inc
+    return rst, valid, inc
 
 
-async def drive(dut, rst: np.ndarray, tick: np.ndarray, inc: np.ndarray) -> np.ndarray:
+async def drive(dut, rst: np.ndarray, valid: np.ndarray, inc: np.ndarray) -> np.ndarray:
     phase_out = np.empty(rst.size, dtype=np.int64)
 
     for i in range(rst.size):
         await FallingEdge(dut.i_clk)
         dut.i_rst.value = int(rst[i])
-        dut.i_sample_tick.value = int(tick[i])
+        dut.i_valid.value = int(valid[i])
         dut.i_inc.value = int(inc[i])
         await RisingEdge(dut.i_clk)
         await ReadOnly()
-        phase_out[i] = dut.o_phase_acc.value.to_unsigned()
+        phase_out[i] = dut.o_phase.value.to_unsigned()
     return phase_out
 
 
 def model(
     rst: np.ndarray,
-    tick: np.ndarray,
+    valid: np.ndarray,
     inc: np.ndarray,
     acc_width: int,
-    phase_acc_width: int,
+    phase_width: int,
 ) -> np.ndarray:
-    phase_acc = 0
+    phase = 0
     phase_out = np.empty(rst.size, dtype=np.int64)
     for i in range(rst.size):
         if rst[i] == 1:
-            phase_acc = 0
-        elif tick[i] == 1:
-            phase_acc = (phase_acc + inc[i]) % 2**acc_width
-        phase_out[i] = phase_acc >> (acc_width - phase_acc_width)
+            phase = 0
+        elif valid[i] == 1:
+            phase = (phase + inc[i]) % 2**acc_width
+        phase_out[i] = phase >> (acc_width - phase_width)
     return phase_out
 
 
@@ -63,71 +63,71 @@ async def phase_acc_tb(dut):
 
     dut.i_inc.value = INC
     dut.i_rst.value = 0
-    dut.i_sample_tick.value = 0
+    dut.i_valid.value = 0
 
     start_clock(dut)
 
     # ============================================================
     # reset check
 
-    rst, tick, inc = regular_schedule(NCLOCKS, INC)
+    rst, valid, inc = regular_schedule(NCLOCKS, INC)
 
-    await drive(dut, rst, tick, inc)
+    await drive(dut, rst, valid, inc)
 
-    assert dut.o_phase_acc.value.to_unsigned() > 0, "Phase did not advance before reset"
+    assert dut.o_phase.value.to_unsigned() > 0, "Phase did not advance before reset"
     await reset(dut)
-    assert dut.o_phase_acc.value.to_unsigned() == 0, "rst=1 did not reset the phase"
+    assert dut.o_phase.value.to_unsigned() == 0, "rst=1 did not reset the phase"
 
     # ============================================================
     # bit exact check
 
-    rst, tick, inc = regular_schedule(NCLOCKS, INC)
+    rst, valid, inc = regular_schedule(NCLOCKS, INC)
 
-    phase_out = await drive(dut, rst, tick, inc)
-    phase_ref = model(rst, tick, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
+    phase_out = await drive(dut, rst, valid, inc)
+    phase_ref = model(rst, valid, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
 
     np.testing.assert_equal(
         phase_out, phase_ref, "Bit exact check failed simulated phase."
     )
 
     # ============================================================
-    # irregular ticks behaviour check
+    # irregular valids behaviour check
 
     rst, _, inc = regular_schedule(NCLOCKS, INC)
-    tick = np.random.randint(0, 2, NCLOCKS, dtype=np.int64)
+    valid = np.random.randint(0, 2, NCLOCKS, dtype=np.int64)
 
-    phase_out = await drive(dut, rst, tick, inc)
-    phase_ref = model(rst, tick, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
+    phase_out = await drive(dut, rst, valid, inc)
+    phase_ref = model(rst, valid, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
 
     np.testing.assert_equal(
         phase_out,
         phase_ref,
-        "Bit exact check failed simulated phase on irregular tick interval.",
+        "Bit exact check failed simulated phase on irregular valid interval.",
     )
 
     # ============================================================
-    # back-to-back ticks behaviour check
+    # back-to-back valids behaviour check
 
-    rst, tick, inc = regular_schedule(NCLOCKS, INC)
-    tick.fill(1)
+    rst, valid, inc = regular_schedule(NCLOCKS, INC)
+    valid.fill(1)
 
-    phase_out = await drive(dut, rst, tick, inc)
-    phase_ref = model(rst, tick, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
+    phase_out = await drive(dut, rst, valid, inc)
+    phase_ref = model(rst, valid, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
 
     np.testing.assert_equal(
         phase_out,
         phase_ref,
-        "Bit exact check failed simulated phase on back-to-back ticks behaviour check.",
+        "Bit exact check failed simulated phase on back-to-back valids behaviour check.",
     )
 
     # ============================================================
     # largest increment behaviour check
 
-    rst, tick, inc = regular_schedule(NCLOCKS, INC)
+    rst, valid, inc = regular_schedule(NCLOCKS, INC)
     inc[:] = 2**ACC_WIDTH - 1
 
-    phase_out = await drive(dut, rst, tick, inc)
-    phase_ref = model(rst, tick, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
+    phase_out = await drive(dut, rst, valid, inc)
+    phase_ref = model(rst, valid, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
 
     np.testing.assert_equal(
         phase_out,
@@ -139,11 +139,11 @@ async def phase_acc_tb(dut):
     # phase continuity check
     INC2 = random.getrandbits(ACC_WIDTH)
 
-    rst, tick, inc = regular_schedule(NCLOCKS, INC)
+    rst, valid, inc = regular_schedule(NCLOCKS, INC)
     inc[NCLOCKS // 2 :] = INC2
 
-    phase_out = await drive(dut, rst, tick, inc)
-    phase_ref = model(rst, tick, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
+    phase_out = await drive(dut, rst, valid, inc)
+    phase_ref = model(rst, valid, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
 
     np.testing.assert_equal(
         phase_out,
@@ -153,11 +153,11 @@ async def phase_acc_tb(dut):
 
     # ============================================================
     # reset mid run check
-    rst, tick, inc = regular_schedule(NCLOCKS, INC)
+    rst, valid, inc = regular_schedule(NCLOCKS, INC)
     rst[NCLOCKS // 2] = 1
 
-    phase_out = await drive(dut, rst, tick, inc)
-    phase_ref = model(rst, tick, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
+    phase_out = await drive(dut, rst, valid, inc)
+    phase_ref = model(rst, valid, inc, ACC_WIDTH, PHASE_ACC_WIDTH)
 
     np.testing.assert_equal(
         phase_out,
@@ -175,10 +175,10 @@ async def phase_acc_tb(dut):
     TOLERANCE = 1e-3  # in cents
 
     for f_target in freqs:
-        rst, tick, inc = regular_schedule(NCLOCKS, f2inc(f_target))
-        tick.fill(1)
+        rst, valid, inc = regular_schedule(NCLOCKS, f2inc(f_target))
+        valid.fill(1)
 
-        phase_out = await drive(dut, rst, tick, inc)
+        phase_out = await drive(dut, rst, valid, inc)
 
         log.info("Dumping data file")
         np.savez(f"results_{f_target:.2f}", phase=phase_out)

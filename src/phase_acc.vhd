@@ -1,10 +1,10 @@
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+context ieee.ieee_std_context;
+
 
 entity phase_acc is
     -- The phase accumulator receives the increment word and advances the phase accumulator
-    -- on each i_sample_tick to line up with the sampling freq.
+    -- on each i_valid to line up with the sampling freq.
     -- The increment is calculated on ARM as round(freq * 2^ACC_WIDTH / freq_s)
     generic (
         ACC_WIDTH: positive := 32; -- internal accumulator / tuning word
@@ -13,9 +13,10 @@ entity phase_acc is
     port (
         i_clk:  in std_logic;
         i_rst: in std_logic;
-        i_sample_tick: in std_logic;
+        i_valid: in std_logic;
         i_inc: in std_logic_vector(ACC_WIDTH-1 downto 0);
-        o_phase_acc: out std_logic_vector(PHASE_ACC_WIDTH-1 downto 0)
+        o_phase: out std_logic_vector(PHASE_ACC_WIDTH-1 downto 0);
+        o_valid: out std_logic
     );
 end phase_acc;
 
@@ -32,17 +33,19 @@ begin
         & ". PHASE_ACC_WIDTH is a slice of ACC_WIDTH."
         severity failure;
 
-    o_phase_acc <= std_logic_vector(acc_reg(ACC_WIDTH-1 downto ACC_WIDTH-PHASE_ACC_WIDTH));
+    o_phase <= std_logic_vector(acc_reg(ACC_WIDTH-1 downto ACC_WIDTH-PHASE_ACC_WIDTH));
 
     phase_acc_proc: process (i_clk)
     begin
-        if rising_edge(i_clk) then                
-            if i_rst = '1' then 
-                acc_reg <= (others => '0');
-            elsif i_sample_tick = '1' then
+        if rising_edge(i_clk) then
+            o_valid <= i_valid;
+            if i_valid = '1' then
                 -- no need to handle overflow, the phase is supposed to wrap
                 acc_reg <= acc_reg + unsigned(i_inc);
-
+            end if;
+            if i_rst = '1' then 
+                acc_reg <= (others => '0');
+                o_valid <= '0';
             end if;
         end if;
     end process;

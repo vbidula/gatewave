@@ -3,6 +3,8 @@ context ieee.ieee_std_context;
 
 package synth_pkg is
     -- Pipeline latencies in clocks (i_valid -> o_valid). 
+    constant PHASE_ACC_LATENCY: positive := 1;
+
     constant SIN_LATENCY: positive := 3; -- BRAM read, DSP multiply, output
     constant SAW_LATENCY: positive := 1;
     constant SQR_LATENCY: positive := 1;
