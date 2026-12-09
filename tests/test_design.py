@@ -120,6 +120,28 @@ CONFIGS = [
         },
         marks=["waves"],
     ),
+    SimConfig(
+        name="wave_gen",
+        toplevel="wave_gen",
+        sources=[
+            "src/synth_pkg.vhd",
+            "src/pipeline_delay.vhd",
+            "src/phase_acc.vhd",
+            "src/waveshapes/sin.vhd",
+            "src/waveshapes/saw.vhd",
+            "src/waveshapes/tri.vhd",
+            "src/waveshapes/sqr.vhd",
+            "src/wave_gen.vhd",
+        ],
+        module="tests.test_wave_gen",
+        generics={
+            "ACC_WIDTH": 32,
+            "PHASE_ACC_WIDTH": 18,
+            "DATA_WIDTH": 14,
+            "SIN_LUT_INDEX_WIDTH": 13,
+        },
+        marks=[],
+    ),
 ]
 
 

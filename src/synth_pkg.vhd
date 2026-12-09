@@ -9,4 +9,8 @@ package synth_pkg is
     constant SAW_LATENCY: positive := 1;
     constant SQR_LATENCY: positive := 1;
     constant TRI_LATENCY: positive := 1;
+    constant MAX_LATENCY: positive := SIN_LATENCY;
+
+    constant WAVE_GEN_LATENCY: positive := PHASE_ACC_LATENCY + MAX_LATENCY + 1;
+
 end package;
