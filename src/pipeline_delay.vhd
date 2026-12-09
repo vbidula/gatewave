@@ -32,7 +32,7 @@ begin
         o_data <= data_line(data_line'high);
         o_valid <= valid_line(valid_line'high);
 
-        delay_data: process (i_clk)
+        pipeline_delay_proc: process (i_clk)
         begin
             if rising_edge(i_clk) then
                 data_line(0) <= i_data;
