@@ -1,5 +1,1 @@
-# Tests
-Before running tests install the repository as a python package
-```bash
-python3 -m pip install -e .
-```
+FPGA sound synthesizer implemented in VHDL for PYNQ-Z2 -- WORK IN PROGRESS.
