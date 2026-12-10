@@ -18,7 +18,7 @@ async def tri_tb(dut):
 
     await reset(dut)
 
-    assert dut.o_data.value.to_signed() == 0, "rst did not reset output data"
+    assert dut.o_valid.value == 0, "rst did not reset output valid"
 
     npoints = 2**PHASE_ACC_WIDTH
     phase_in, data_out = await swipe_phase(dut, npoints, LATENCY)
