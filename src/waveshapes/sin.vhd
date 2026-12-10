@@ -38,12 +38,12 @@ architecture rtl of sin is
     -- Worst error estimation
     constant MAX_AMPL: real := 2.0**(DATA_WIDTH - 1) - 1.0;
     constant WORST_INTERP_ERROR: real := MAX_AMPL * (MATH_PI / 2.0**LUT_INDEX_WIDTH)**2 / 2.0;
-    
+
 
     -- Array containing a quarter of a sin wave
     type sin_lut_t is array (0 to NSAMPLES-1) of signed(DATA_WIDTH-1 downto 0);
 
-    -- LUT request record returned by lut_request function. The function is separate 
+    -- LUT request record returned by lut_request function. The function is separate
     -- so a register can be added before sample read enabling the use of BRAM
     type lut_req_t is record
         addr: unsigned(LUT_ADDR_WIDTH-1 downto 0);
@@ -52,7 +52,7 @@ architecture rtl of sin is
     end record;
 
     -- Function that exists only to generate a sin wave to be placed in a bram
-    function generate_sin_lut 
+    function generate_sin_lut
     return sin_lut_t is
         variable sin_lut : sin_lut_t;
     begin
@@ -61,15 +61,16 @@ architecture rtl of sin is
         end loop;
         return sin_lut;
     end function;
-    
-    constant SIN_LUT: sin_lut_t := generate_sin_lut;
 
-    -- Make sure the wave will be stored in bram.
-    attribute rom_style: string;
-    attribute rom_style of SIN_LUT: constant is "block";
+    constant SIN_LUT: sin_lut_t := generate_sin_lut;
 
     -- DATA DELAY SIGNALS - to add registers for BRAM and DSP blocks
     signal raw0_s1, raw1_s1: signed(DATA_WIDTH-1 downto 0);
+    -- Make sure the wave will be stored in bram.
+    attribute rom_style: string;
+    attribute rom_style of raw0_s1: signal is "block";
+    attribute rom_style of raw1_s1: signal is "block";
+
     signal req0_s1, req1_s1: lut_req_t;
     -- Intentionally added one bit in front for sign - easier multiplication
     -- In real math, this would represent a fixed-point number in [0, 1) (no integer part)
@@ -96,22 +97,22 @@ architecture rtl of sin is
         -- into a single BRAM block. Current design "hardcodes" 0 value, so it is stored at the expense
         -- of extra logic and not BRAM.
         case quadrant is
-            when "00" => 
+            when "00" =>
                 if addr = 0 then
                     lut_req.zero := '1';
                 else
                     lut_req.addr := addr-1;
                 end if;
-            when "01" => 
+            when "01" =>
                 lut_req.addr := not addr;
-            when "10" => 
+            when "10" =>
                 if addr = 0 then
                     lut_req.zero := '1';
                 else
                     lut_req.neg := '1';
                     lut_req.addr := addr-1;
                 end if;
-            when others => 
+            when others =>
                 lut_req.neg := '1';
                 lut_req.addr := not addr;
         end case;
@@ -132,22 +133,22 @@ architecture rtl of sin is
             return raw;
         end if;
     end function;
-    
-    
+
+
 begin
     assert PHASE_ACC_WIDTH >= LUT_INDEX_WIDTH report "PHASE_ACC_WIDTH must be >= LUT_INDEX_WIDTH" severity failure;
-    assert WORST_INTERP_ERROR < 1.0 report 
-            "Worst estimated interpolation error is " & real'image(WORST_INTERP_ERROR) & 
-            " >= 1 LSB and may dominate rounding error. Increase LUT_INDEX_WIDTH." 
+    assert WORST_INTERP_ERROR < 1.0 report
+            "Worst estimated interpolation error is " & real'image(WORST_INTERP_ERROR) &
+            " >= 1 LSB and may dominate rounding error. Increase LUT_INDEX_WIDTH."
             severity failure;
-    
+
     interpolate_proc: process (i_clk)
         variable idx0_s0, idx1_s0: std_logic_vector(LUT_INDEX_WIDTH-1 downto 0); -- phase indices
         variable y0_s1, y1_s1, dy_s1, prod_int_s2: signed(DATA_WIDTH-1 downto 0);
         -- One extra bit would be needed to formally handle sum bit growth,
-        -- but the interpolated value should never be wider that DATA_WIDTH 
+        -- but the interpolated value should never be wider that DATA_WIDTH
         variable interp_s2: signed(DATA_WIDTH downto 0);
-        variable lut_req0_s0, lut_req1_s0: lut_req_t; 
+        variable lut_req0_s0, lut_req1_s0: lut_req_t;
     begin
         if rising_edge(i_clk) then
             idx0_s0 := i_phase(i_phase'high downto i_phase'high-LUT_INDEX_WIDTH+1);
@@ -155,7 +156,7 @@ begin
 
             -- Keeping the MSB for sign and filling it with 0
             phase_frac_s1 <= ('0' & signed(i_phase(FRAC_WIDTH-1 downto 0)));
-            
+
             lut_req0_s0 := lut_request(idx0_s0);
             req0_s1 <= lut_req0_s0;
             raw0_s1 <= SIN_LUT(to_integer(lut_req0_s0.addr));
@@ -168,7 +169,7 @@ begin
 
             -- Difference in amplitude
             dy_s1 := y1_s1 - y0_s1;
-            
+
             -- (y1 - y0) * (x - x0) / (x1 - x0)
             -- (x - x0) = phase_frac
             -- (x1 - x0) = idx1 - idx0 = 1
@@ -182,7 +183,7 @@ begin
             --       Round-to-nearest alone only gains ~2 dB; dither decorrelates the error into the noise floor.
             -- Reducing MSB index by one to account for dummy sign bit from phase_frac
             prod_int_s2 := prod_s2(prod_s2'high-1 downto FRAC_WIDTH);
-            
+
             y0_s2 <= y0_s1;
             interp_s2 := resize(y0_s2, interp_s2'length) + resize(prod_int_s2, interp_s2'length);
 
@@ -194,7 +195,7 @@ begin
 
             assert i_rst = '1' or interp_s2(interp_s2'high) = interp_s2(interp_s2'high-1) report "interp overflow" severity error;
 
-            if i_rst = '1' then 
+            if i_rst = '1' then
                 o_data <= (others => '0');
                 valid_s1 <= '0';
                 valid_s2 <= '0';
@@ -203,4 +204,4 @@ begin
         end if;
     end process;
 
-end architecture;   
+end architecture;
