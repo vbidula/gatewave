@@ -8,7 +8,7 @@ entity phase_acc is
     -- The increment is calculated on ARM as round(freq * 2^ACC_WIDTH / freq_s)
     generic (
         ACC_WIDTH: positive := 32; -- internal accumulator / tuning word
-        PHASE_ACC_WIDTH: positive := 18 -- Width of the output phase accumulator.
+        PHASE_ACC_WIDTH: positive := 20 -- Width of the output phase accumulator.
         );
     port (
         i_clk:  in std_logic;
@@ -27,9 +27,9 @@ architecture rtl of phase_acc is
     signal acc_reg: unsigned(ACC_WIDTH-1 downto 0) := (others => '0');
 
 begin
-    assert PHASE_ACC_WIDTH <= ACC_WIDTH 
-        report "PHASE_ACC_WIDTH " & positive'image(PHASE_ACC_WIDTH) 
-        & " cannot be higher than ACC_WIDTH " & positive'image(ACC_WIDTH) 
+    assert PHASE_ACC_WIDTH <= ACC_WIDTH
+        report "PHASE_ACC_WIDTH " & positive'image(PHASE_ACC_WIDTH)
+        & " cannot be higher than ACC_WIDTH " & positive'image(ACC_WIDTH)
         & ". PHASE_ACC_WIDTH is a slice of ACC_WIDTH."
         severity failure;
 
@@ -43,12 +43,12 @@ begin
                 -- no need to handle overflow, the phase is supposed to wrap
                 acc_reg <= acc_reg + unsigned(i_inc);
             end if;
-            if i_rst = '1' then 
+            if i_rst = '1' then
                 acc_reg <= (others => '0');
                 o_valid <= '0';
             end if;
         end if;
     end process;
-    
+
 
 end architecture;

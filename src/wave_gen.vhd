@@ -8,8 +8,8 @@ use work.synth_pkg.all;
 entity wave_gen is
     generic (
         ACC_WIDTH: positive := 32; -- internal accumulator / tuning word
-        PHASE_ACC_WIDTH: positive := 18; -- Width of the output phase accumulator.
-        DATA_WIDTH: positive := 14; -- Width of amplitude of the wave
+        PHASE_ACC_WIDTH: positive := 20; -- Width of the output phase accumulator.
+        DATA_WIDTH: positive := 18; -- Width of amplitude of the wave
         SIN_LUT_INDEX_WIDTH: positive := 13 -- Width of the indices of a precalculated array with sin values
         );
     port (

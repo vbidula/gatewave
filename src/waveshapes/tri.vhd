@@ -1,6 +1,6 @@
 -- Naive triangle: phase shifted by +1/4 period, folded, then made bipolar.
 -- Range: -2^(DATA_WIDTH-1) .. 2^(DATA_WIDTH-1)-1 (full two's complement, asymmetric;
---        14 bits: -8192 .. 8191). Mean is -0.5 LSB.
+--        18 bits: -131072 .. 131071). Mean is -0.5 LSB.
 -- Phase 0: output 0, rising; peak at 1/4 period, minimum at 3/4 period.
 -- Note: the minimum code has no positive counterpart, so negating it overflows.
 -- Latency: TRI_LATENCY clocks (see synth_pkg).
@@ -10,8 +10,8 @@ context ieee.ieee_std_context;
 
 entity tri is
     generic (
-        PHASE_ACC_WIDTH: positive := 18; -- Width of the input phase accumulator.
-        DATA_WIDTH: positive := 14
+        PHASE_ACC_WIDTH: positive := 20; -- Width of the input phase accumulator.
+        DATA_WIDTH: positive := 18
     );
     port (
         i_clk:  in std_logic;
@@ -27,14 +27,14 @@ end tri;
 
 architecture rtl of tri is
 begin
-    assert DATA_WIDTH + 1 <= PHASE_ACC_WIDTH 
-        report "DATA_WIDTH + 1" & positive'image(DATA_WIDTH + 1) 
-        & " cannot be higher than PHASE_ACC_WIDTH " & positive'image(PHASE_ACC_WIDTH) 
+    assert DATA_WIDTH + 1 <= PHASE_ACC_WIDTH
+        report "DATA_WIDTH + 1" & positive'image(DATA_WIDTH + 1)
+        & " cannot be higher than PHASE_ACC_WIDTH " & positive'image(PHASE_ACC_WIDTH)
         & ". DATA_WIDTH + 1 is a slice of PHASE_ACC_WIDTH (+1 to keep accuracy while folding)."
         severity failure;
-    
+
     generate_tri_proc: process (i_clk)
-    variable sp: std_logic_vector(DATA_WIDTH downto 0); -- shifted phase by 1/4 of period 
+    variable sp: std_logic_vector(DATA_WIDTH downto 0); -- shifted phase by 1/4 of period
     variable fp: std_logic_vector(DATA_WIDTH-1 downto 0); -- folded phase
 
     begin

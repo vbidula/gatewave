@@ -1,6 +1,6 @@
 -- Naive (aliasing) sawtooth: top DATA_WIDTH phase bits reinterpreted as signed.
 -- Range: -2^(DATA_WIDTH-1) .. 2^(DATA_WIDTH-1)-1 (full two's complement, asymmetric;
---        14 bits: -8192 .. 8191). Mean is -0.5 LSB.
+--        18 bits: -131072 .. 131071). Mean is -0.5 LSB.
 -- Phase 0: output 0, rising; wraps from max to min at half period.
 -- Note: the minimum code has no positive counterpart, so negating it overflows.
 -- Latency: SAW_LATENCY clocks (see synth_pkg).
@@ -10,8 +10,8 @@ context ieee.ieee_std_context;
 
 entity saw is
     generic (
-        PHASE_ACC_WIDTH: positive := 18; -- Width of the input phase accumulator.
-        DATA_WIDTH: positive := 14
+        PHASE_ACC_WIDTH: positive := 20; -- Width of the input phase accumulator.
+        DATA_WIDTH: positive := 18
     );
     port (
         i_clk:  in std_logic;

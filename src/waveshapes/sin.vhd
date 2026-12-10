@@ -1,4 +1,4 @@
--- Range: |x| <= 2^(DATA_WIDTH-1)-1 (symmetric, 14 bits: +/-8191), never the minimum code.
+-- Range: |x| <= 2^(DATA_WIDTH-1)-1 (symmetric, 18 bits: +/-131071), never the minimum code.
 --        The peak may fall 1 LSB short of it (see lut_request).
 -- Phase 0: output 0, rising.
 -- Latency: SIN_LATENCY clocks (see synth_pkg).
@@ -13,10 +13,11 @@ entity sin is
     -- The other values are derived from symmetry.
     -- PHASE_ACC_WIDTH must be bigger than LUT_INDEX_WIDTH in order for interpolation to work.
     generic (
-        -- Defaults designed for ramb36e1 to fit the wavetable in a single block.
-        PHASE_ACC_WIDTH: positive := 18; -- Width of the input phase accumulator.
+        -- Defaults designed for ramb36e1 to fit the wavetable in a single block
+        -- (two read ports of 2K x 18: DATA_WIDTH > 18 needs a second block).
+        PHASE_ACC_WIDTH: positive := 20; -- Width of the input phase accumulator.
         LUT_INDEX_WIDTH: positive := 13; -- Width of the indices of a precalculated array with sin values
-        DATA_WIDTH: positive := 14 -- Width of amplitude of the wave
+        DATA_WIDTH: positive := 18 -- Width of amplitude of the wave
     );
     port (
         i_clk:  in std_logic;
