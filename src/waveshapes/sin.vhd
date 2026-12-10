@@ -196,7 +196,6 @@ begin
             assert i_rst = '1' or interp_s2(interp_s2'high) = interp_s2(interp_s2'high-1) report "interp overflow" severity error;
 
             if i_rst = '1' then
-                o_data <= (others => '0');
                 valid_s1 <= '0';
                 valid_s2 <= '0';
                 o_valid <= '0';

@@ -40,7 +40,6 @@ begin
     begin
         if rising_edge(i_clk) then
             if i_rst = '1' then
-                o_data <= (others => '0');
                 o_valid <= '0';
             elsif i_valid = '1' then
                 -- Modifying top bits to shift the phase by a quarter of period
