@@ -1,3 +1,5 @@
+preferred_case = "lower"
+
 [libraries]
 lib.files = [
   "src/**/*.vhd",

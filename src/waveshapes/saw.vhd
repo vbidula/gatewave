@@ -27,9 +27,9 @@ end saw;
 
 architecture rtl of saw is
 begin
-    assert DATA_WIDTH <= PHASE_ACC_WIDTH 
-        report "DATA_WIDTH " & positive'image(DATA_WIDTH) 
-        & " cannot be higher than PHASE_ACC_WIDTH " & positive'image(PHASE_ACC_WIDTH) 
+    assert DATA_WIDTH <= PHASE_ACC_WIDTH
+        report "DATA_WIDTH " & positive'image(DATA_WIDTH)
+        & " cannot be higher than PHASE_ACC_WIDTH " & positive'image(PHASE_ACC_WIDTH)
         & ". DATA_WIDTH is a slice of PHASE_ACC_WIDTH."
         severity failure;
     generate_saw_proc: process (i_clk)

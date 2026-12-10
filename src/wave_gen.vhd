@@ -202,12 +202,12 @@ begin
                     o_valid <= '0';
             end case;
 
-            if i_rst = '1' then 
+            if i_rst = '1' then
                 o_data <= (others => '0');
                 o_valid <= '0';
             end if;
         end if;
     end process;
-    
+
 
 end architecture;

@@ -1,0 +1,17 @@
+# Runs on staged files at `git commit`. Install the git hook once per clone:
+#   pre-commit install
+# Tidy the whole repo on demand:
+#   pre-commit run --all-files
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6 # keep in step with the editor's ruff so both format identically
+    hooks:
+      - id: ruff-check
+        args: [--fix] # sorts imports, removes unused ones, other safe fixes
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        files: \.(vhd|vhdl|py|toml)$
