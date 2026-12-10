@@ -3,4 +3,5 @@ build
 *.DS_store*
 notebooks
 .*
+vivado*
 !.pre-commit-config.yaml
