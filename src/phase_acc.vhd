@@ -39,11 +39,11 @@ begin
     begin
         if rising_edge(i_clk) then
             o_valid <= i_valid;
-            if i_valid = '1' then
+            if i_valid then
                 -- no need to handle overflow, the phase is supposed to wrap
                 acc_reg <= acc_reg + unsigned(i_inc);
             end if;
-            if i_rst = '1' then
+            if i_rst then
                 acc_reg <= (others => '0');
                 o_valid <= '0';
             end if;

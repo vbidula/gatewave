@@ -38,7 +38,7 @@ begin
         if rising_edge(i_clk) then
             if i_rst = '1' then
                 o_valid <= '0';
-            elsif i_valid = '1' then
+            elsif i_valid then
                 o_data <= i_phase(PHASE_ACC_WIDTH-1 downto PHASE_ACC_WIDTH-DATA_WIDTH);
                 o_valid <= '1';
             else

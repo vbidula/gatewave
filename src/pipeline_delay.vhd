@@ -42,7 +42,7 @@ begin
                     valid_line(i) <= valid_line(i-1);
                 end loop;
 
-                if i_rst = '1' then
+                if i_rst then
                     valid_line <= (others => '0');
                 end if;
             end if;

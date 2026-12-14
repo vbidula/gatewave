@@ -31,9 +31,9 @@ begin
     generate_sqr_proc: process (i_clk)
     begin
         if rising_edge(i_clk) then
-            if i_rst = '1' then
+            if i_rst then
                 o_valid <= '0';
-            elsif i_valid = '1' then
+            elsif i_valid then
                 if i_phase(PHASE_ACC_WIDTH-1) = '0' then
                     o_data <= std_logic_vector(AMPL);
                 else

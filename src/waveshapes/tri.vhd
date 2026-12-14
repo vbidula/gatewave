@@ -39,9 +39,9 @@ begin
 
     begin
         if rising_edge(i_clk) then
-            if i_rst = '1' then
+            if i_rst then
                 o_valid <= '0';
-            elsif i_valid = '1' then
+            elsif i_valid then
                 -- Modifying top bits to shift the phase by a quarter of period
                 -- so it starts at 0. Equivalent to adding a quarter-period phase constant
                 sp := (

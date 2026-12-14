@@ -2,7 +2,10 @@ library ieee;
 context ieee.ieee_std_context;
 
 package synth_pkg is
-    -- Pipeline latencies in clocks (i_valid -> o_valid). 
+    constant CLK_FREQ_HZ: positive := 45_158_400;
+    constant SMPL_FREQ_HZ: positive := 44_100;
+
+    -- Pipeline latencies in clocks (i_valid -> o_valid).
     constant PHASE_ACC_LATENCY: positive := 1;
 
     constant SIN_LATENCY: positive := 3; -- BRAM read, DSP multiply, output

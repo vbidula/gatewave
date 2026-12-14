@@ -126,9 +126,9 @@ architecture rtl of sin is
         req: lut_req_t
     ) return signed is
     begin
-        if req.zero = '1' then
+        if req.zero then
             return (raw'range => '0');
-        elsif req.neg = '1' then
+        elsif req.neg then
             return -raw;
         else
             return raw;
@@ -196,7 +196,7 @@ begin
 
             assert i_rst = '1' or interp_s2(interp_s2'high) = interp_s2(interp_s2'high-1) report "interp overflow" severity error;
 
-            if i_rst = '1' then
+            if i_rst then
                 valid_s1 <= '0';
                 valid_s2 <= '0';
                 o_valid <= '0';
