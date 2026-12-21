@@ -4,6 +4,7 @@ context ieee.ieee_std_context;
 package synth_pkg is
     constant CLK_FREQ_HZ: positive := 45_158_400;
     constant SMPL_FREQ_HZ: positive := 44_100;
+    constant CLKS_PER_SAMPLE: positive := CLK_FREQ_HZ / SMPL_FREQ_HZ;
 
     -- Pipeline latencies in clocks (i_valid -> o_valid).
     constant PHASE_ACC_LATENCY: positive := 1;

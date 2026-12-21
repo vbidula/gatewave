@@ -21,14 +21,14 @@ entity i2s_master is
         o_bclk: out std_logic;
         o_lrclk: out std_logic;
         o_sdata: out std_logic;
-        o_mclk: out std_logic
+        o_mclk: out std_logic;
+        o_sample_req: out std_logic -- one clk pulse per frame, right after the sample is loaded
 
     );
 end i2s_master;
 
 
 architecture rtl of i2s_master is
-    constant CLKS_PER_SAMPLE: integer := CLK_FREQ_HZ / SMPL_FREQ_HZ;
     constant CLKS_PER_BIT: integer := CLKS_PER_SAMPLE / (2 * SLOT_WIDTH);
     constant CLKS_PER_MCLK: integer := CLKS_PER_SAMPLE / MCLK_RATIO;
     constant CLK_CNTR_WIDTH: positive := positive(log2(real(CLKS_PER_SAMPLE)));
@@ -79,6 +79,7 @@ begin
             o_mclk <= clock_counter(MCLK_BIT);
             o_bclk <= clock_counter(BCLK_BIT);
             o_lrclk <= clock_counter(LRCLK_BIT);
+            o_sample_req <= and clock_counter;
 
             -- changes o_sdata only when bit_addr changes
             bit_addr_int := to_integer(bit_addr_lr(bit_addr_lr'high-1 downto bit_addr_lr'low));
@@ -92,6 +93,7 @@ begin
             if i_rst then
                 clock_counter <= (others => '0');
                 o_sdata <= '0';
+                o_sample_req <= '0';
                 lword_out <= (others => '0');
                 rword_out <= (others => '0');
                 lword_reg <= (others => '0');
