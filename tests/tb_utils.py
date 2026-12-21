@@ -73,7 +73,7 @@ def vhdl_constant(name: str, path: str = "src/synth_pkg.vhd") -> int:
     # path is relative to the repo root; cocotb runs from build/<cfg>
     text = (Path(__file__).parents[1] / path).read_text()
     match = re.search(
-        rf"constant\s+{name}\s*:\s*\w+\s*:=\s*(\d+)\s*;", text, re.IGNORECASE
+        rf"constant\s+{name}\s*:\s*\w+\s*:=\s*(\d(?:_?\d)*)\s*;", text, re.IGNORECASE
     )
     if match:
         return int(match.group(1))

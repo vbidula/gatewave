@@ -121,6 +121,21 @@ CONFIGS = [
         marks=["waves"],
     ),
     SimConfig(
+        name="i2s_master",
+        toplevel="i2s_master",
+        sources=[
+            "src/synth_pkg.vhd",
+            "src/i2s_master.vhd",
+        ],
+        module="tests.test_i2s_master",
+        generics={
+            "DATA_WIDTH": 18,
+            "MCLK_RATIO": 256,
+            "SLOT_WIDTH": 32,
+        },
+        marks=["bus"],
+    ),
+    SimConfig(
         name="wave_gen",
         toplevel="wave_gen",
         sources=[

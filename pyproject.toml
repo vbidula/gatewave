@@ -39,4 +39,5 @@ log_format = "%(message)s"
 addopts = "-rA --strict-markers"
 markers = [
     "waves: the four basic waveshape oscillators (sin, sqr, saw, tri)",
+    "bus: external bus interfaces",
 ]
