@@ -5,7 +5,7 @@ import cocotb
 import numpy as np
 from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
 
-from .tb_utils import generic, reset, start_clock, vhdl_constant
+from .tb_utils import generic, receiver, reset, start_clock, vhdl_constant
 
 log = logging.getLogger(f"cocotb.{__name__}")
 
@@ -127,44 +127,6 @@ async def driver(
             dut.i_rdata.value = 0
 
 
-async def receiver(
-    dut,
-    npoints: int,
-):
-    DATA_WIDTH = generic("DATA_WIDTH")
-    SLOT_WIDTH = generic("SLOT_WIDTH")
-    DATA_SHIFT = SLOT_WIDTH - DATA_WIDTH - 1
-
-    datal_out = []
-    datar_out = []
-    odata = 0
-    lrclk_last = dut.o_lrclk.value
-    lrclk_changed = False
-
-    while len(datar_out) < npoints:
-        await RisingEdge(dut.o_bclk)
-        await ReadOnly()
-        if lrclk_changed:
-            assert not odata & ((1 << DATA_SHIFT) - 1), "Truncating non zero pad bits"
-            odata >>= DATA_SHIFT
-
-            if odata >> (DATA_WIDTH - 1):
-                odata -= 1 << DATA_WIDTH
-            if dut.o_lrclk.value == 1:
-                datal_out.append(odata)
-            else:
-                datar_out.append(odata)
-            odata = 0
-            lrclk_changed = 0
-
-        if dut.o_lrclk.value != lrclk_last:
-            lrclk_last = dut.o_lrclk.value
-            lrclk_changed = True
-        else:
-            odata = (odata << 1) | int(dut.o_sdata.value)
-    return datal_out, datar_out
-
-
 @cocotb.test()
 async def i2s_master_tb(dut):
     DATA_WIDTH = generic("DATA_WIDTH")
@@ -213,7 +175,7 @@ async def i2s_master_tb(dut):
             random.randint(0, CLKS_PER_SAMPLE - 3),
         )
     )
-    datal_out, datar_out = await receiver(dut, NPOINTS + 1)
+    datal_out, datar_out = await receiver(dut, NPOINTS + 1, DATA_WIDTH, SLOT_WIDTH)
 
     log.info("Dumping data file")
     np.savez("results", datal_out=datal_out, datar_out=datar_out)
@@ -258,7 +220,9 @@ async def i2s_master_sample_req_tb(dut):
         drv = cocotb.start_soon(req_driver(dut, datal, datar, req_offset))
         # frame 0 sends the reset words, frame 1 the empty load at the first request,
         # then sample k (answer to request k) goes out in frame k + 2
-        datal_out, datar_out = await receiver(dut, NPOINTS + 2)
+        datal_out, datar_out = await receiver(
+            dut, NPOINTS + 2, DATA_WIDTH, generic("SLOT_WIDTH")
+        )
         await drv
 
         log.info(f"req_offset {req_offset}: {NPOINTS} samples received")

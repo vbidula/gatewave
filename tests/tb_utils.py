@@ -80,6 +80,45 @@ def vhdl_constant(name: str, path: str = "src/synth_pkg.vhd") -> int:
     raise KeyError(f"Constant {name} not found in {path}")
 
 
+async def receiver(
+    dut,
+    npoints: int,
+    data_width: int,
+    slot_width: int,
+):
+    # decodes I2S frames from o_bclk/o_lrclk/o_sdata into signed L/R samples
+    DATA_SHIFT = slot_width - data_width - 1
+
+    datal_out = []
+    datar_out = []
+    odata = 0
+    lrclk_last = dut.o_lrclk.value
+    lrclk_changed = False
+
+    while len(datar_out) < npoints:
+        await RisingEdge(dut.o_bclk)
+        await ReadOnly()
+        if lrclk_changed:
+            assert not odata & ((1 << DATA_SHIFT) - 1), "Truncating non zero pad bits"
+            odata >>= DATA_SHIFT
+
+            if odata >> (data_width - 1):
+                odata -= 1 << data_width
+            if dut.o_lrclk.value == 1:
+                datal_out.append(odata)
+            else:
+                datar_out.append(odata)
+            odata = 0
+            lrclk_changed = 0
+
+        if dut.o_lrclk.value != lrclk_last:
+            lrclk_last = dut.o_lrclk.value
+            lrclk_changed = True
+        else:
+            odata = (odata << 1) | int(dut.o_sdata.value)
+    return datal_out, datar_out
+
+
 def sinad_sfdr(x: np.ndarray) -> tuple[float, float]:
     power = np.abs(np.fft.rfft(x)) ** 2
     sinad = 10 * np.log10(power[1] / np.sum(power[2:]))
