@@ -4,7 +4,7 @@
 -- o_codec_addr sets the ADAU1761 I2C address pins: "11" -> 0x3B (PYNQ driver address).
 
 library ieee;
-context ieee.ieee_std_context;
+use ieee.std_logic_1164.all;
 
 entity gatewave_top is
     port (
@@ -27,14 +27,19 @@ architecture struct of gatewave_top is
     signal clk: std_logic;
     signal locked: std_logic;
     signal rst: std_logic;
+    signal mmcm_rst: std_logic;
+    signal not_locked: std_logic;
 begin
+    mmcm_rst <= not i_rst_n;
+    not_locked <= not locked;
+
     o_led(1) <= locked;
     o_codec_addr <= "11";
 
     u_clk_gen: entity work.clk_gen
         port map(
             i_clk_100 => i_clk_100,
-            i_rst => not i_rst_n,
+            i_rst => mmcm_rst,
             o_clk => clk,
             o_locked => locked
         );
@@ -42,7 +47,7 @@ begin
     u_rst_sync: entity work.rst_sync
         port map(
             i_clk => clk,
-            i_arst => not locked,
+            i_arst => not_locked,
             o_rst => rst
         );
 

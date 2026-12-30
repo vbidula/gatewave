@@ -7,8 +7,8 @@ set_property -dict {PACKAGE_PIN M18 IOSTANDARD LVCMOS33} [get_ports {o_codec_add
 set_property -dict {PACKAGE_PIN R14 IOSTANDARD LVCMOS33} [get_ports {o_led_0[0]}]
 set_property -dict {PACKAGE_PIN P14 IOSTANDARD LVCMOS33} [get_ports {o_led_0[1]}]
 
-set_property -dict {PACKAGE_PIN U9 IOSTANDARD LVCMOS33 PULLUP true} [get_ports IIC_1_scl_io]
-set_property -dict {PACKAGE_PIN T9 IOSTANDARD LVCMOS33 PULLUP true} [get_ports IIC_1_sda_io]
+set_property -dict {PACKAGE_PIN U9 IOSTANDARD LVCMOS33 PULLUP true} [get_ports IIC_1_0_scl_io]
+set_property -dict {PACKAGE_PIN T9 IOSTANDARD LVCMOS33 PULLUP true} [get_ports IIC_1_0_sda_io]
 
 set_false_path -to [get_pins -hier -filter {NAME =~ */u_rst_sync/sync_reg_reg[*]/PRE}]
 
