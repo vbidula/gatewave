@@ -8,7 +8,7 @@ set store $::env(HOME)/.Xilinx/Vivado/2025.1/xhub/board_store/xilinx_board_store
 set_param board.repoPaths [list $store/XilinxBoardStore/Vivado/2025.1/boards/TUL]
 
 create_project gatewave "$root/build/gatewave" -part $partname -force
-cd "$root/build/gatwave"
+cd "$root/build/gatewave"
 set_property board_part $boardname [current_project]
 
 add_files [glob $root/src/*.vhd $root/src/waveshapes/*.vhd]
@@ -37,6 +37,7 @@ make_bd_intf_pins_external [get_bd_intf_pins ps7/IIC_1]
 
 validate_bd_design
 save_bd_design
+set_property synth_checkpoint_mode None [get_files design_1.bd]
 
 add_files -norecurse [make_wrapper -files [get_files design_1.bd] -top]
 set_property top design_1_wrapper [current_fileset]
